@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenIQ — free vidIQ alternative</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0b0c; --panel:#111113; --panel2:#18181b; --inset:#0e0e10;
+  --text:#ededed; --dim:#9a9a9f; --faint:#6b6b70; --line:rgba(255,255,255,.09); --line2:rgba(255,255,255,.06);
+  --accent:#f5d547; --pink:#ff7aa6; --green:#4cd79a; --yellow:#ffb84d; --red:#ff6470; --blue:#7aa7ff;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --sans:"Instrument Sans",-apple-system,BlinkMacSystemFont,sans-serif;
+  --r:10px; --r-sm:7px; --z-sticky:10; --z-toast:40;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+html{color-scheme:dark;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--text);font:14px/1.55 var(--sans);overflow-x:clip}
+::selection{background:var(--accent);color:#000}
+a{color:var(--blue);text-underline-offset:2px}
+code{font:12px var(--mono);background:var(--panel2);padding:2px 6px;border-radius:5px}
+kbd{font:500 10.5px/1 var(--mono);color:var(--dim);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 5px;background:var(--panel2)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* shell */
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{border-right:1px solid var(--line2);padding:18px 14px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px}
+.brand{font:700 17px/1 var(--sans);letter-spacing:-.02em;padding:4px 8px 6px;display:flex;align-items:center}
+.brand b{background:var(--accent);color:#000;padding:2px 5px;border-radius:5px;margin-left:2px}
+/* account switch: segmented control */
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;background:var(--panel);border:1px solid var(--line2);border-radius:var(--r)}
+.switch button{display:flex;align-items:center;justify-content:center;gap:7px;padding:7px 6px;border:0;border-radius:var(--r-sm);background:none;color:var(--dim);font:500 13px var(--sans);cursor:pointer;transition:background-color 140ms ease,color 140ms ease,transform 120ms var(--ease-out)}
+.switch button:active{transform:scale(.97)}
+.switch button svg{width:15px;height:15px;fill:currentColor}
+.switch button[aria-pressed=true]{background:var(--panel2);color:var(--text);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 1px 2px rgba(0,0,0,.4)}
+.switch button[aria-pressed=true][data-p=youtube] svg{color:#ff4e4e}
+.switch button[aria-pressed=true][data-p=instagram] svg{color:#f0609a}
+@media (hover:hover) and (pointer:fine){.switch button[aria-pressed=false]:hover{color:var(--text)}}
+.acct{display:flex;align-items:center;gap:10px;padding:4px 8px}
+.acct img,.acct .ph{width:34px;height:34px;border-radius:50%;object-fit:cover;flex:none;background:var(--panel2);display:grid;place-items:center;font:600 12px var(--sans)}
+.acct div{min-width:0;line-height:1.3}
+.acct b{display:block;font-weight:600;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acct span{color:var(--dim);font-size:12.5px}
+nav{display:flex;flex-direction:column;gap:16px;margin-top:4px}
+.navgroup{display:flex;flex-direction:column;gap:1px}
+.navgroup>span{font:500 11.5px var(--sans);color:var(--faint);padding:0 10px 5px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:var(--dim);padding:7px 10px;border-radius:var(--r-sm);cursor:pointer;font:500 14px var(--sans);transition:background-color 120ms ease,color 120ms ease}
+nav button svg{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button kbd{margin-left:auto;opacity:0;transition:opacity 120ms ease}
+@media (hover:hover) and (pointer:fine){nav button:hover{background:var(--panel);color:var(--text)}nav button:hover kbd{opacity:1}}
+nav button.active{background:var(--panel2);color:var(--text)}
+nav button.active svg{color:var(--accent)}
+.side-foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--faint);padding:0 8px}
+#quota{display:flex;flex-direction:column;gap:6px;font:500 12px var(--sans);color:var(--dim)}
+#quota b{color:var(--text);font:600 12px var(--mono)}
+#quota>span:first-child{display:flex;justify-content:space-between}
+.top{display:flex;align-items:center;gap:16px;padding:14px 32px;border-bottom:1px solid var(--line2)}
+.crumb{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--dim)}
+.crumb i{font-style:normal;color:var(--faint)}
+.top h1{font:600 14px var(--sans);color:var(--text)}
+.cmdk{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);color:var(--dim);border-radius:var(--r-sm);padding:6px 8px 6px 10px;font:13px var(--sans);cursor:pointer;min-width:220px}
+.cmdk svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+.cmdk kbd{margin-left:auto}
+@media (hover:hover) and (pointer:fine){.cmdk:hover{border-color:rgba(255,255,255,.16);color:var(--text)}}
+main{padding:24px 32px 72px;max-width:1300px;width:100%}
+#relogin{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:18px 32px 0;padding:12px 16px;background:var(--panel);border:1px solid var(--yellow);border-radius:var(--r);font-size:13.5px}
+#relogin[hidden]{display:none}
+.tab{display:none}.tab.active{display:block;animation:in 180ms var(--ease-out)}
+@keyframes in{from{opacity:0;transform:translateY(3px)}}
+
+/* command palette */
+#palette{margin:14vh auto auto;width:min(560px,92vw);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+#palette::backdrop{background:rgba(0,0,0,.55)}
+#palette[open]{animation:pal 160ms var(--ease-out)}
+@keyframes pal{from{opacity:0;transform:scale(.98)}}
+#palq{width:100%;border:0;border-bottom:1px solid var(--line2);border-radius:12px 12px 0 0;background:none;padding:15px 16px;font:15px var(--sans);box-shadow:none!important}
+#pall{list-style:none;max-height:320px;overflow:auto;padding:6px}
+#pall li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);cursor:pointer;color:var(--dim);font-size:14px}
+#pall li svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#pall li small{margin-left:auto;color:var(--faint);font-size:12px}
+#pall li[aria-selected=true]{background:var(--panel2);color:var(--text)}
+.palhint{display:flex;gap:6px;align-items:center;padding:9px 14px;border-top:1px solid var(--line2);font-size:12px;color:var(--faint)}
+.palhint kbd:nth-child(2){margin-right:4px}
+
+/* panels */
+.card{background:var(--panel);border:1px solid var(--line2);border-radius:var(--r);padding:20px;margin-bottom:18px}
+.card .card{background:var(--inset)}
+.card h2{font:600 15px/1.35 var(--sans);letter-spacing:-.01em;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}
+.card h2 small{color:var(--dim);font:400 13px/1.4 var(--sans);letter-spacing:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:18px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.muted{color:var(--dim);font-size:13px}
+.method{font-size:12.5px;color:var(--faint);border-top:1px solid var(--line2);margin-top:14px;padding-top:12px}
+
+/* controls */
+input[type=text],input[type=search],select,textarea,input[type=datetime-local]{background:var(--inset);border:1px solid var(--line);color:var(--text);border-radius:var(--r-sm);padding:9px 12px;font:14px var(--sans);flex:1;transition:border-color 120ms ease,box-shadow 120ms ease;color-scheme:dark}
+input::placeholder,textarea::placeholder{color:var(--faint)}
+@media (hover:hover) and (pointer:fine){input[type=text]:hover,input[type=search]:hover,select:hover,textarea:hover{border-color:rgba(255,255,255,.16)}}
+input:focus,select:focus,textarea:focus{outline:none;border-color:rgba(245,213,71,.7);box-shadow:0 0 0 3px rgba(245,213,71,.12)}
+textarea{width:100%;min-height:96px;resize:vertical;line-height:1.5}
+button.go,.btn{background:var(--accent);color:#111;border:0;border-radius:var(--r-sm);padding:9px 16px;font:600 13.5px var(--sans);cursor:pointer;transition:transform 120ms var(--ease-out),background-color 120ms ease;box-shadow:0 1px 0 rgba(255,255,255,.35) inset}
+@media (hover:hover) and (pointer:fine){button.go:not(:disabled):hover{background:#ffe066}}
+button.go:active{transform:scale(.97)}
+button.go:disabled{background:var(--panel2);color:var(--faint);cursor:not-allowed;transform:none;box-shadow:none}
+button.ghost{background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:var(--r-sm);padding:6px 12px;font:500 13px var(--sans);cursor:pointer;transition:transform 120ms var(--ease-out),color 120ms ease,border-color 120ms ease}
+button.ghost:active{transform:scale(.97)}
+@media (hover:hover) and (pointer:fine){button.ghost:hover{color:var(--text);border-color:rgba(255,255,255,.18)}}
+button.ghost[aria-pressed=true]{background:var(--panel2);color:var(--text);border-color:rgba(255,255,255,.18)}
+details summary{cursor:pointer}
+
+/* data */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:5px;font:500 12px var(--sans)}
+.b-green{color:var(--green);background:rgba(76,215,154,.12)}
+.b-yellow{color:var(--yellow);background:rgba(255,184,77,.12)}
+.b-red{color:var(--red);background:rgba(255,100,112,.12)}
+.b-blue{color:var(--blue);background:rgba(122,167,255,.12)}
+.bigscore{font:600 52px/1 var(--mono);letter-spacing:-.05em}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--faint);font:500 12px var(--sans);padding:12px 12px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th::first-letter{text-transform:uppercase}
+td{padding:10px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+@media (hover:hover) and (pointer:fine){tbody tr:hover td{background:rgba(255,255,255,.025)}}
+tbody tr{animation:row 220ms var(--ease-out) both}
+tbody tr:nth-child(2){animation-delay:22ms}
+tbody tr:nth-child(3){animation-delay:44ms}
+tbody tr:nth-child(4){animation-delay:66ms}
+tbody tr:nth-child(5){animation-delay:88ms}
+tbody tr:nth-child(6){animation-delay:110ms}
+tbody tr:nth-child(7){animation-delay:132ms}
+tbody tr:nth-child(8){animation-delay:154ms}
+tbody tr:nth-child(9){animation-delay:176ms}
+tbody tr:nth-child(10){animation-delay:198ms}
+tbody tr:nth-child(11){animation-delay:220ms}
+tbody tr:nth-child(12){animation-delay:242ms}
+tbody tr:nth-child(n+13){animation-delay:260ms}
+@keyframes row{from{opacity:0;transform:translateY(3px)}}
+.num{text-align:right;font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.thumb{width:80px;height:45px;object-fit:cover;border-radius:5px;display:block}
+.check{display:flex;gap:12px;padding:9px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+.check:last-child{border-bottom:none}
+.check .mark{width:20px;height:20px;flex:none;display:grid;place-items:center;border-radius:5px;font:600 11px var(--sans)}
+.pass .mark{color:var(--green);background:rgba(76,215,154,.12)}.fail .mark{color:var(--red);background:rgba(255,100,112,.12)}
+.kwbar{height:5px;background:var(--panel2);border-radius:3px;overflow:hidden;width:90px;display:inline-block;vertical-align:middle;margin-left:8px}
+.kwbar i{display:block;height:100%;border-radius:3px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:1px;margin:10px 0 14px;background:var(--line2);border:1px solid var(--line2);border-radius:var(--r-sm);overflow:hidden}
+.stat{padding:10px 12px;background:var(--panel)}
+.stat .v{font:600 19px/1.25 var(--mono);letter-spacing:-.03em}
+.stat .k{font-size:12px;color:var(--dim)}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:2px 8px;font:12px var(--mono);margin:3px 5px 3px 0;color:#cfcfd4}
+span.tag[onclick]{cursor:pointer}
+@media (hover:hover) and (pointer:fine){span.tag[onclick]:hover{color:var(--accent);border-color:rgba(245,213,71,.4)}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--panel2);border-top-color:var(--accent);border-radius:50%;animation:r .6s linear infinite;vertical-align:-2px;margin-right:10px}
+@keyframes r{to{transform:rotate(360deg)}}
+#toast{animation:toast 200ms var(--ease-out);position:fixed;bottom:24px;right:24px;background:var(--panel2);border:1px solid var(--line);box-shadow:0 16px 40px rgba(0,0,0,.5);padding:11px 16px;border-radius:var(--r-sm);display:none;max-width:420px;font-size:13.5px;z-index:var(--z-toast)}
+@keyframes toast{from{opacity:0;transform:translateY(8px)}}
+
+/* signature: segmented meter */
+.meter{display:inline-flex;gap:2px;vertical-align:middle}
+.meter i{width:5px;height:12px;background:var(--panel2);border-radius:1.5px}
+#quota .meter i{width:auto;flex:1;height:5px}
+#quota .meter{display:flex}
+.meter.sm i{width:4px;height:11px}
+
+/* radar */
+.radar-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-bottom:18px}
+.post{display:flex;flex-direction:column;gap:2px;min-width:0}
+.post a{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;color:var(--text);text-decoration:none;font-weight:500}
+.post .muted{font-size:12.5px}
+@media (hover:hover) and (pointer:fine){.post a:hover{color:var(--accent)}}
+.plat{font:600 10px var(--mono);padding:1px 4px;border-radius:4px;margin-right:6px}
+.p-youtube{color:var(--red);background:rgba(255,100,112,.12)}.p-instagram{color:var(--pink);background:rgba(255,122,166,.12)}.p-tiktok{color:var(--blue);background:rgba(122,167,255,.12)}
+.score{font:600 15px/1 var(--mono)}
+/* category chips: name, post count, average working score */
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.cat{display:inline-flex;align-items:center;gap:7px;background:none;border:1px solid var(--line);color:var(--dim);border-radius:999px;padding:5px 7px 5px 12px;font:500 13px var(--sans);cursor:pointer;transition:transform 120ms var(--ease-out),color 120ms ease,border-color 120ms ease}
+.cat:active{transform:scale(.97)}
+.cat span{font:500 11.5px var(--mono);color:var(--faint)}
+.cat b{font:600 11.5px var(--mono);padding:1px 6px;border-radius:999px;background:var(--panel2);color:var(--dim)}
+.cat b.hi{color:var(--green);background:rgba(76,215,154,.12)}.cat b.mid{color:var(--accent);background:rgba(245,213,71,.12)}
+.cat em{font:600 10px var(--sans);font-style:normal;color:#111;background:var(--accent);padding:1px 6px;border-radius:999px}
+.cat[data-c=""]{padding-right:12px}
+@media (hover:hover) and (pointer:fine){.cat:hover{color:var(--text);border-color:rgba(255,255,255,.18)}}
+.cat[aria-pressed=true]{background:var(--text);color:#0b0b0c;border-color:var(--text)}
+.cat[aria-pressed=true] span{color:#555}
+.cat[aria-pressed=true] b{background:rgba(0,0,0,.1);color:#111}
+.catlbl{color:var(--faint)}
+.catrow{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:start;gap:8px;margin-bottom:8px}
+.catrow .cats{margin:0}
+.catk{font:500 12px var(--sans);color:var(--faint);padding-top:7px}
+.rdsearch{margin:-4px 0 8px}
+.rdsearch input{flex:1}
+.rdnote{font-size:13px;margin-bottom:14px}
+.rdnote b{color:var(--text);font-weight:600}
+.rdnote a{color:var(--accent);margin-left:4px}
+.pattern{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:18px}
+.pattern h3{font:500 12px var(--sans);color:var(--faint);margin-bottom:8px}
+.empty{padding:32px;text-align:center;color:var(--dim);border:1px dashed var(--line);border-radius:var(--r-sm)}
+
+/* hide what does not belong to the active account */
+body[data-platform=youtube] [data-only=instagram],body[data-platform=instagram] [data-only=youtube]{display:none!important}
+.tab.active[data-tab=settings]{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:18px;align-items:start}
+.tab[data-tab=settings]>.card{max-width:none!important;margin:0}
+@media (max-width:860px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line2);padding:12px;gap:10px}
+  nav{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .navgroup{display:contents}.navgroup>span,.side-foot,nav button kbd{display:none}
+  nav button{width:auto;padding:6px 10px}
+  .top{padding:12px 16px}.cmdk{min-width:0}main{padding:16px 16px 48px}
+  .radar-head{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">Open<b>IQ</b></div>
+    <div class="switch" id="rail" role="group" aria-label="Account"></div>
+    <div class="acct" id="acct"></div>
+    <nav id="nav" aria-label="Sections"></nav>
+    <div class="side-foot"><div id="quota" data-only="youtube"></div><span>Local · SQLite</span></div>
+  </aside>
+  <div>
+    <div class="top"><div class="crumb"><span id="crumbacct">OpenIQ</span><i>/</i><h1 id="title">Radar</h1></div>
+      <button class="cmdk" id="cmdkbtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>Jump to…<kbd>⌘K</kbd></button></div>
+    <div id="relogin" role="alert" hidden></div>
+    <main id="main"></main>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="palette" aria-label="Jump to"><input id="palq" type="text" placeholder="Type a page or action…" autocomplete="off"><ul id="pall" role="listbox"></ul><div class="palhint"><kbd>↑</kbd><kbd>↓</kbd> move <kbd>↵</kbd> open <kbd>esc</kbd> close</div></dialog>
+<script>
+const NAV = [
+  ["Research", [["Radar","radar"],["Video SEO","video","youtube"],["Keywords","keywords","youtube"],["Channels","channel","youtube"],["Trending","trending","youtube"],["Post lookup","cross","instagram"]]],
+  ["Grow", [["My channel","mychannel","youtube"],["Competitors","competitors","youtube"],["Ideas","ideas"],["Write","write"],["Comments","comments","youtube"],["Thumbnail","thumbs","youtube"]]],
+  ["Publish", [["Upload","upload"],["Cover","cover"]]],
+  ["System", [["Settings","settings"]]],
+];
+const TITLES = Object.fromEntries(NAV.flatMap(([,items])=>items.map(([l,id])=>[id,l])));
+const ONLY = Object.fromEntries(NAV.flatMap(([,items])=>items.filter(i=>i[2]).map(([,id,only])=>[id,only])));
+const $ = (s, el=document) => el.querySelector(s);
+let quotaUsed = 0;
+
+function toast(msg, ms=3200){ const t=$("#toast"); t.textContent=msg; t.style.display="block"; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",ms); }
+function esc(s){ return String(s??"").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function nfmt(n){ if(n==null) return "—"; if(n>=1e9) return (n/1e9).toFixed(1)+"B"; if(n>=1e6) return (n/1e6).toFixed(1)+"M"; if(n>=1e3) return (n/1e3).toFixed(1)+"K"; return String(Math.round(n)); }
+function ago(iso){ const h=(Date.now()-new Date(iso))/3.6e6; if(h<1) return Math.max(1,Math.round(h*60))+"m ago"; if(h<48) return Math.round(h)+"h ago"; return Math.round(h/24)+"d ago"; }
+function dur(s){ if(s==null) return "—"; if(s<60) return s+"s"; const m=Math.floor(s/60); return m+":" +String(s%60).padStart(2,"0"); }
+
+async function api(name, body){
+  const r = await fetch("/api/"+name, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{}) });
+  const j = await r.json();
+  if(j.quotaUsedToday!=null){ quotaUsed=j.quotaUsedToday; renderQuota(); }
+  if(!r.ok){ if(j.code==="no_api_key"){ toast("No YouTube API key — add one in Settings."); showTab("settings"); } else if(j.code==="needs_reconnect") checkLogin(); else toast("Error: "+esc(j.error)); throw new Error(j.error); }
+  return j;
+}
+// Signature meter: n of 10 blocks lit.
+function meter(frac, color, sm){ const on=Math.max(0,Math.min(10,Math.round(frac*10))); return `<span class="meter${sm?" sm":""}" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="${i<on?"on":""}" style="${i<on?`background:var(--${color})`:""}"></i>`).join("")}</span>`; }
+function renderQuota(){ const f=quotaUsed/10000; $("#quota").innerHTML = `<span><span>YouTube quota</span><span><b>${quotaUsed.toLocaleString()}</b> / 10k</span></span>${meter(f, f>.8?"red":f>.5?"yellow":"green")}`; $("#quota").title="YouTube Data API units used today. Cached calls are free."; }
+
+// ---------- tab shell ----------
+const main = $("#main"), nav = $("#nav");
+const ICONS = {
+  radar:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/>',
+  video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/>',
+  keywords:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  channel:'<path d="M4 19V9M10 19V5M16 19v-7M21 19H3"/>',
+  trending:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  cross:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 17.5h2"/>',
+  mychannel:'<circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0114 0"/>',
+  competitors:'<circle cx="8" cy="9" r="3"/><circle cx="16.5" cy="9" r="3"/><path d="M2.5 19a5.5 5.5 0 0111 0M11 19a5.5 5.5 0 0111 0"/>',
+  ideas:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-3.5 10.9V16h7v-2.1A6 6 0 0012 3z"/>',
+  write:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  comments:'<path d="M4 5h16v11H9l-5 4z"/>',
+  thumbs:'<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M7 15l3-3 2 2 3-4 3 5"/>',
+  upload:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 002 2h12a2 2 0 002-2v-3"/>',
+  cover:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-9 9"/>',
+  settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
+};
+nav.innerHTML = NAV.map(([group,items])=>`<div class="navgroup"><span>${group}</span>${items.map(([l,id,only])=>`<button data-tab="${id}"${only?` data-only="${only}"`:""}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[id]||'<circle cx="12" cy="12" r="3"/>'}</svg>${l}<kbd></kbd></button>`).join("")}</div>`).join("");
+for(const b of nav.querySelectorAll("button")) b.onclick=()=>showTab(b.dataset.tab);
+function showTab(id){
+  for(const b of nav.querySelectorAll("button")){ const on=b.dataset.tab===id; b.classList.toggle("active", on); b.setAttribute("aria-current", on?"page":"false"); }
+  $("#title").textContent = TITLES[id]||"OpenIQ"; if(location.hash!=="#"+id) history.pushState(null,"","#"+id);
+  if(id==="radar") runRadar();
+  for(const t of main.children) t.classList.toggle("active", t.dataset.tab===id);
+  if(id==="trending" && !main.dataset.trendLoaded){ main.dataset.trendLoaded=1; runTrending(); }
+  if(id==="settings") loadSettings();
+  if(window.GROW&&GROW[id]) GROW[id]();
+}
+
+// ---------- VIDEO ----------
+const videoTab = document.createElement("section"); videoTab.className="tab"; videoTab.dataset.tab="video";
+videoTab.innerHTML = `
+<div class="card">
+  <h2>Video SEO scorecard <small>paste any YouTube URL — your own or a competitor's</small></h2>
+  <div class="row">
+    <input type="text" id="vurl" placeholder="https://www.youtube.com/watch?v=..." style="flex:3">
+    <input type="text" id="vkw" placeholder="focus keyword (optional)" style="flex:1;max-width:220px">
+    <button class="go" id="vgo">Analyze</button>
+  </div>
+</div>
+<div id="vout"></div>`;
+main.appendChild(videoTab);
+$("#vgo", videoTab).onclick = runVideo; $("#vurl", videoTab).onkeydown = e => { if(e.key==="Enter") runVideo(); };
+
+async function runVideo(){
+  const url=$("#vurl",videoTab).value.trim(); if(!url) return;
+  const btn=$("#vgo",videoTab); btn.disabled=true; btn.textContent="…";
+  const out=$("#vout",videoTab); out.innerHTML=`<div class="card"><span class="spin"></span>Analyzing (≈5 API units)…</div>`;
+  try{
+    const d = await api("analyze-video",{url, keyword:$("#vkw",videoTab).value.trim()});
+    const v=d.video, c=d.scorecard;
+    const gradeCls = c.grade==="green"?"b-green":c.grade==="yellow"?"b-yellow":"b-red";
+    out.innerHTML = `
+    <div class="grid g2">
+      <div class="card">
+        <div class="row" style="gap:14px">
+          <img class="thumb" style="width:150px;height:84px" src="${esc(v.thumbnail)}">
+          <div style="flex:1;min-width:200px">
+            <div style="font-weight:600;margin-bottom:4px">${esc(v.title)}</div>
+            <div class="muted">${esc(v.channelTitle)} · ${ago(v.publishedAt)} · ${dur(v.durationSec)}</div>
+            <div style="margin-top:8px" class="row">
+              <span class="badge b-blue">VPH ${v.vph!=null?Math.round(v.vph):"n/a"}</span>
+              ${v.outlier!=null?`<span class="badge ${v.outlier>=1.5?"b-green":v.outlier>=1?"b-yellow":"b-red"}">${v.outlier.toFixed(2)}× channel median</span>`:""}
+            </div>
+          </div>
+          <div style="text-align:center">
+            <div class="bigscore" style="color:var(--${c.grade==="green"?"green":c.grade==="yellow"?"yellow":"red"})">${c.score}</div>
+            <span class="badge ${gradeCls}">SEO score</span>
+          </div>
+        </div>
+        <div class="stats" style="margin-top:14px">
+          <div class="stat"><div class="v">${nfmt(v.views)}</div><div class="k">views</div></div>
+          <div class="stat"><div class="v">${nfmt(v.likes)}</div><div class="k">likes</div></div>
+          <div class="stat"><div class="v">${nfmt(v.comments)}</div><div class="k">comments</div></div>
+          <div class="stat"><div class="v">${v.tags.length}</div><div class="k">tags</div></div>
+          <div class="stat"><div class="v">${(v.vph!=null?Math.round(v.vph):"—")}</div><div class="k">views/hour</div></div>
+        </div>
+        ${v.vphNote?`<div class="muted">${esc(v.vphNote)}</div>`:""}
+        <div style="margin-top:10px">${v.tags.slice(0,25).map(t=>`<span class="tag">${esc(t)}</span>`).join("")||'<span class="muted">no public tags found</span>'}</div>
+        <a class="muted" href="https://www.youtube.com/watch?v=${esc(v.videoId)}" target="_blank">open on YouTube ↗</a>
+      </div>
+      <div class="card">
+        <h2>Optimization checklist <small>${c.score}/100 — weights visible</small></h2>
+        ${c.checks.map(k=>`<div class="check ${k.pass?"pass":"fail"}"><span class="mark">${k.pass?"✔":"✘"}</span><span style="flex:1">${esc(k.label)} <span class="muted">(${k.weight} pts)</span></span><span class="muted">${esc(k.detail)}</span></div>`).join("")}
+        <div class="method">${esc(c.method)}</div>
+      </div>
+    </div>`;
+  }catch(e){ out.innerHTML=""; }
+  btn.disabled=false; btn.textContent="Analyze";
+}
+
+// ---------- KEYWORDS ----------
+const kwTab = document.createElement("section"); kwTab.className="tab"; kwTab.dataset.tab="keywords";
+kwTab.innerHTML = `
+<div class="card">
+  <h2>Keyword research <small>demand = how early YouTube suggests it as you type · competition = strength of the current top results (≈100 units per scored keyword)</small></h2>
+  <div class="row">
+    <input type="text" id="kseed" placeholder="seed keyword, e.g. home workout for beginners" style="flex:3">
+    <select id="kmax" style="flex:0 0 130px">
+      <option value="5">score top 5</option><option value="8" selected>score top 8</option><option value="12">score top 12</option>
+    </select>
+    <button class="go" id="kgo">Research</button>
+  </div>
+</div>
+<div id="kout"></div>`;
+main.appendChild(kwTab);
+$("#kgo", kwTab).onclick = runKw; $("#kseed", kwTab).onkeydown = e => { if(e.key==="Enter") runKw(); };
+
+function bar(v, max, color){ const p=Math.min(100,v/max*100); return `<div class="kwbar"><i style="width:${p}%;background:var(--${color})"></i></div>`; }
+async function runKw(){
+  const seed=$("#kseed",kwTab).value.trim(); if(!seed) return;
+  const btn=$("#kgo",kwTab); btn.disabled=true; btn.textContent="…";
+  const out=$("#kout",kwTab);
+  out.innerHTML=`<div class="card"><span class="spin"></span>Expanding autocomplete (free) and scoring top results…</div>`;
+  try{
+    const d = await api("keywords",{seed, max:+$("#kmax",kwTab).value});
+    out.innerHTML = `
+    <div class="card">
+      <h2>Scored keywords <small>demand vs competition — higher opportunity = easier to rank</small>
+        <button class="go" id="vqbtn" style="padding:4px 12px;font-size:12px;float:right">Compare with real vidIQ data (20 vidIQ credits)</button>
+      </h2>
+      <div id="vidiqout"></div>
+      <table><tr><th>keyword</th><th class="num">demand</th><th class="num">competition</th><th class="num">opportunity</th><th class="num">median top-result views</th><th></th></tr>
+      ${d.scored.map(k=>`<tr>
+        <td>${esc(k.term)}</td>
+        <td class="num" title="${k.typedLetters?`YouTube suggests it after ${k.typedLetters} typed letters (suggestion #${k.suggestRank+1})`:"YouTube never suggests it"}">${k.demand??"—"} ${bar(k.demand||0,100,"blue")}</td>
+        <td class="num">${k.competition!=null?k.competition:"—"} ${bar(k.competition||0,100,"red")}</td>
+        <td class="num" style="font-weight:600">${k.opportunity!=null?`<span class="badge ${k.opportunity>=50?"b-green":k.opportunity>=25?"b-yellow":"b-red"}">${k.opportunity}</span>`:"—"}</td>
+        <td class="num">${k.medViews!=null?nfmt(k.medViews):"—"}</td>
+        <td><a class="muted" href="https://www.youtube.com/results?search_query=${encodeURIComponent(k.term)}" target="_blank">YT ↗</a></td>
+      </tr>`).join("")}
+      </table>
+      <div class="method">${esc(d.scored[0]&&d.scored[0].method||"")}</div>
+    </div>
+    <div class="card">
+      <h2>Related autocomplete keywords <small>${d.autocompleteHits} suggestions found for “${esc(d.seed)}” — click to research one</small></h2>
+      ${d.related.map(k=>`<span class="tag" style="cursor:pointer" onclick="document.getElementById('kseed').value=${JSON.stringify(k.term).replace(/"/g,'&quot;')};runKw()">${esc(k.term)}</span>`).join("")||'<span class="muted">no suggestions</span>'}
+    </div>`;
+    const vq=$("#vqbtn",out); if(vq) vq.onclick=()=>runVidiqCompare(d.seed);
+  }catch(e){ out.innerHTML=""; }
+  btn.disabled=false; btn.textContent="Research";
+}
+
+// ---------- vidIQ compare ----------
+async function runVidiqCompare(seed){
+  const box=$("#vidiqout",kwTab); if(!box) return;
+  box.innerHTML=`<div class="card" style="margin-bottom:12px"><span class="spin"></span>Fetching real vidIQ keyword data…</div>`;
+  try{
+    const d = await api("vidiq-keyword",{seed});
+    const rows=[d.seedKeyword, ...d.related].filter(Boolean);
+    box.innerHTML=`<div class="card" style="margin-bottom:12px;background:var(--panel2)">
+      <h2>Real vidIQ data <small>${d.cached?"(cached — no credits spent)":"(20 credits spent)"} — volume/competition/overall are vidIQ server values; overall = 0.6×volume + 0.4×(100−competition), formula recovered from their API</small></h2>
+      <table><tr><th>keyword</th><th class="num">volume</th><th class="num">competition</th><th class="num">overall</th><th class="num">est. monthly searches</th><th class="num">growth</th></tr>
+      ${rows.slice(0,11).map(k=>`<tr>
+        <td>${esc(k.keyword||k.term)}</td>
+        <td class="num">${k.volume!=null?Math.round(k.volume):"—"}</td>
+        <td class="num">${k.competition!=null?Math.round(k.competition):"—"}</td>
+        <td class="num"><span class="badge ${k.overall>=70?"b-green":k.overall>=40?"b-yellow":"b-red"}">${k.overall!=null?Math.round(k.overall):"—"}</span></td>
+        <td class="num">${k.estimatedMonthlySearch!=null?nfmt(k.estimatedMonthlySearch):"—"}</td>
+        <td class="num">${k.growthPct!=null?(k.growthPct>0?"+":"")+k.growthPct.toFixed(1)+"%":"—"}</td>
+      </tr>`).join("")}
+      </table>
+      ${d.seedKeyword&&d.seedKeyword.dailyVolume?`<div class="muted" style="margin-top:8px">vidIQ daily search trend for “${esc(d.seed)}”: last point ${nfmt(d.seedKeyword.dailyVolume[d.seedKeyword.dailyVolume.length-1].searchVolume)}/day, 30-day growth ${(d.seedKeyword.searchDemandGrowthPct>0?"+":"")+d.seedKeyword.searchDemandGrowthPct.toFixed(1)}%. Top markets: ${(d.seedKeyword.topMarkets||[]).slice(0,5).map(m=>m.country+" "+Math.round(m.pct*100)+"%").join(", ")}.</div>`:""}
+    </div>`;
+  }catch(e){ box.innerHTML=`<div class="card" style="margin-bottom:12px"><span class="muted">vidIQ comparison unavailable: ${esc(e.message)} — save a vidIQ MCP key in Settings.</span></div>`; }
+}
+
+// ---------- CHANNEL ----------
+const chTab = document.createElement("section"); chTab.className="tab"; chTab.dataset.tab="channel";
+chTab.innerHTML = `
+<div class="card">
+  <h2>Channel audit & outliers <small>any public channel — VPH, outlier multiples, engagement</small></h2>
+  <div class="row">
+    <input type="text" id="curl" placeholder="channel URL or @handle (e.g. @MrBeast)" style="flex:3">
+    <button class="go" id="cgo">Audit</button>
+  </div>
+</div>
+<div id="cout"></div>`;
+main.appendChild(chTab);
+$("#cgo", chTab).onclick = runChannel; $("#curl", chTab).onkeydown = e => { if(e.key==="Enter") runChannel(); };
+
+async function runChannel(){
+  const url=$("#curl",chTab).value.trim(); if(!url) return;
+  const btn=$("#cgo",chTab); btn.disabled=true; btn.textContent="…";
+  const out=$("#cout",chTab);
+  out.innerHTML=`<div class="card"><span class="spin"></span>Loading uploads (≈8 API units for 100 videos)…</div>`;
+  try{
+    const d = await api("channel",{url, max:100});
+    const c=d.channel;
+    out.innerHTML = `
+    <div class="card">
+      <div class="row" style="gap:14px">
+        <img class="thumb" style="width:64px;height:64px;border:2px solid var(--line)" src="${esc(c.thumbnail)}">
+        <div style="flex:1"><div style="font-weight:600;font-size:16px">${esc(c.title)}</div>
+        <div class="muted">${nfmt(c.subs)} subs · ${nfmt(c.totalViews)} total views · ${nfmt(c.videoCount)} videos · median recent upload: ${nfmt(d.channelMedianViews)} views</div></div>
+        <button class="go" id="ctrack" style="padding:6px 14px;font-size:12px">Track this channel</button>
+      </div>
+      <div class="muted" style="margin-top:8px">Tracked channels are snapshotted every 6 h into the local SQLite database, so views/hour keeps working after a video's first 7 days.</div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h2>Outlier videos <small>× channel median views — study these formats</small></h2>
+        <table><tr><th></th><th>video</th><th class="num">views</th><th class="num">outlier</th><th class="num">VPH</th></tr>
+        ${d.outliers.map(v=>`<tr>
+          <td><a href="https://www.youtube.com/watch?v=${esc(v.videoId)}" target="_blank"><img class="thumb" src="${esc(v.thumbnail)}"></a></td>
+          <td>${esc(v.title)}<div class="muted">${ago(v.publishedAt)}</div></td>
+          <td class="num">${nfmt(v.views)}</td>
+          <td class="num"><span class="badge ${v.outlier>=3?"b-green":v.outlier>=1.5?"b-yellow":"b-red"}">${v.outlier.toFixed(2)}×</span></td>
+          <td class="num">${v.vph!=null?Math.round(v.vph):"—"}</td></tr>`).join("")}
+        </table>
+      </div>
+      <div class="card">
+        <h2>Fastest right now <small>views/hour — only videos under 7 days old, same rule as vidIQ</small></h2>
+        <table><tr><th></th><th>video</th><th class="num">views</th><th class="num">VPH</th><th class="num">eng.</th></tr>
+        ${d.topVph.map(v=>`<tr>
+          <td><a href="https://www.youtube.com/watch?v=${esc(v.videoId)}" target="_blank"><img class="thumb" src="${esc(v.thumbnail)}"></a></td>
+          <td>${esc(v.title)}<div class="muted">${ago(v.publishedAt)}</div></td>
+          <td class="num">${nfmt(v.views)}</td>
+          <td class="num">${Math.round(v.vph)}</td>
+          <td class="num">${(v.engagement*100).toFixed(1)}%</td></tr>`).join("")||'<tr><td colspan="5" class="muted">no videos under 7 days old</td></tr>'}
+        </table>
+      </div>
+    </div>`;
+    $("#ctrack",out).onclick=async()=>{ await api("track",{kind:"channel",ref:c.id}); toast("Tracking "+c.title+" ✓ — snapshots every 6 h"); };
+  }catch(e){ out.innerHTML=""; }
+  btn.disabled=false; btn.textContent="Audit";
+}
+
+// ---------- TRENDING ----------
+const trTab = document.createElement("section"); trTab.className="tab"; trTab.dataset.tab="trending";
+trTab.innerHTML = `
+<div class="card">
+  <h2>Trending <small>most popular by region, ranked by views/hour</small></h2>
+  <div class="row"><select id="tregion" style="flex:0 0 200px"></select></div>
+</div>
+<div id="tout"></div>`;
+main.appendChild(trTab);
+$("#tregion", trTab).onchange = runTrending;
+async function runTrending(){
+  const sel=$("#tregion",trTab);
+  if(!sel.options.length){ const r=await(await fetch("/api/regions")).json(); sel.innerHTML=r.map(x=>`<option>${x}</option>`).join(""); }
+  const out=$("#tout",trTab);
+  out.innerHTML=`<div class="card"><span class="spin"></span>Loading trending (1 API unit)…</div>`;
+  try{
+    const d = await api("trending",{region:sel.value});
+    out.innerHTML=`<div class="card"><table><tr><th></th><th>video</th><th>channel</th><th class="num">views</th><th class="num">VPH</th><th class="num">likes</th><th class="num">age</th></tr>
+    ${d.videos.slice(0,50).map(v=>`<tr>
+      <td><a href="https://www.youtube.com/watch?v=${esc(v.videoId)}" target="_blank"><img class="thumb" src="${esc(v.thumbnail)}"></a></td>
+      <td>${esc(v.title)}</td><td class="muted">${esc(v.channelTitle)}</td>
+      <td class="num">${nfmt(v.views)}</td><td class="num">${v.vph!=null?Math.round(v.vph):"—"}</td>
+      <td class="num">${nfmt(v.likes)}</td><td class="muted">${ago(v.publishedAt)}</td></tr>`).join("")}
+    </table></div>`;
+  }catch(e){ out.innerHTML=""; }
+}
+
+// ---------- CROSS PLATFORM ----------
+const xTab = document.createElement("section"); xTab.className="tab"; xTab.dataset.tab="cross";
+xTab.innerHTML = `
+<div class="card">
+  <h2>Reels / TikTok / Shorts lookup <small>public metadata via yt-dlp — study what performs on other platforms</small></h2>
+  <div class="row">
+    <input type="text" id="xurl" placeholder="https://www.instagram.com/reel/... or https://www.tiktok.com/@user/video/..." style="flex:3">
+    <button class="go" id="xgo">Look up</button>
+  </div>
+</div>
+<div id="xout"></div>`;
+main.appendChild(xTab);
+$("#xgo", xTab).onclick = runCross; $("#xurl", xTab).onkeydown = e => { if(e.key==="Enter") runCross(); };
+async function runCross(){
+  const url=$("#xurl",xTab).value.trim(); if(!url) return;
+  const btn=$("#xgo",xTab); btn.disabled=true; btn.textContent="…";
+  const out=$("#xout",xTab);
+  out.innerHTML=`<div class="card"><span class="spin"></span>Fetching public metadata…</div>`;
+  try{
+    const d = await api("crosspost",{url});
+    out.innerHTML=`<div class="card">
+      <div class="row" style="gap:14px">
+        <div style="flex:1">
+          <div style="font-weight:600">${esc(d.title)}</div>
+          <div class="muted">${esc(d.platform)} · ${esc(d.uploader||"")} · ${esc(d.uploadedAt||"?")}</div>
+          <div class="stats" style="margin-top:12px">
+            <div class="stat"><div class="v">${nfmt(d.views)}</div><div class="k">views</div></div>
+            <div class="stat"><div class="v">${nfmt(d.likes)}</div><div class="k">likes</div></div>
+            <div class="stat"><div class="v">${nfmt(d.comments)}</div><div class="k">comments</div></div>
+            <div class="stat"><div class="v">${dur(d.durationSec)}</div><div class="k">duration</div></div>
+          </div>
+          ${d.vphNote?`<div class="muted">${esc(d.vphNote)}</div>`:""}
+          <div style="margin-top:10px">${(d.hashtags||[]).slice(0,20).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>
+          <a class="muted" href="${esc(d.webpageUrl)}" target="_blank">open post ↗</a>
+        </div>
+      </div>
+      <div class="method">Metadata only — nothing is downloaded or reposted. Like vidIQ, this uses public page data, not official platform APIs.</div>
+    </div>`;
+  }catch(e){ out.innerHTML=""; }
+  btn.disabled=false; btn.textContent="Look up";
+}
+
+// ---------- SETTINGS ----------
+const stTab = document.createElement("section"); stTab.className="tab"; stTab.dataset.tab="settings";
+stTab.innerHTML = `
+<div class="card" style="max-width:560px">
+  <h2>Connections <small>log in once, like vidIQ — no keys or tokens to copy</small></h2>
+  <div id="conn" class="muted">Loading…</div>
+  <div class="row" style="margin-top:12px">
+    <button class="go" id="cyt">Connect YouTube</button>
+    <button class="go" id="cig">Connect Instagram</button>
+  </div>
+  <details style="margin-top:12px"><summary class="muted">Meta app (needed once for Connect Instagram)</summary>
+    <p class="muted" style="margin:8px 0">From developers.facebook.com → your app → App settings → Basic.</p>
+    <div class="row"><input type="text" id="mid" placeholder="App ID"><input type="text" id="msec" placeholder="App secret"><button class="go" id="msave">Save</button></div>
+  </details>
+</div>
+<div class="card" style="max-width:560px">
+  <h2>Settings</h2>
+  <p class="muted" style="margin-bottom:12px">Your YouTube Data API v3 key is stored only in <code>data/config.json</code> on this Mac and used for direct calls to <code>googleapis.com</code>. Nothing else leaves your machine.</p>
+  <div class="row">
+    <input type="text" id="skey" placeholder="AIza... YouTube Data API v3 key" style="flex:1">
+    <button class="go" id="sgo">Save key</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <input type="text" id="vkey" placeholder="vidiq_... MCP API key (optional — unlocks real vidIQ comparison)" style="flex:1">
+    <button class="go" id="vgo">Save vidIQ key</button>
+  </div>
+  <div id="sstatus" class="muted" style="margin-top:10px"></div>
+</div>
+<div class="card" style="max-width:560px">
+  <h2>What this is</h2>
+  <p class="muted">A free local clone of vidIQ's core features, built from a reverse-engineering study of the vidIQ extension v3.249.0 (see <code>vidiq-lab/VIDIQ-ANALYSIS.md</code>). vidIQ's keyword volumes, SEO scores and vidiq_scores are computed on their servers from a proprietary 12B-video crawl — impossible to clone exactly. OpenIQ recomputes them transparently from public data: autocomplete reach for demand, top-result strength for competition, views/hour for VPH. Every formula is visible in the UI.</p>
+</div>`;
+main.appendChild(stTab);
+const untilText=ms=>{ const h=Math.max(0,(ms-Date.now())/3.6e6); return h<48 ? Math.max(1,Math.round(h))+" h" : Math.round(h/24)+" days"; };
+const startLogin=()=>{ location.href="/oauth/google/start?back="+encodeURIComponent((location.hash||"#radar").slice(1)); };
+// Asks before the YouTube login ends, so an upload never fails because of it.
+async function checkLogin(){
+  const y=(await api("oauth-status",{})).youtube, el=$("#relogin");
+  el.hidden=!y.login||y.login==="ok";
+  if(el.hidden) return;
+  el.innerHTML=`<span>${y.login==="expired"?"Your YouTube login has ended. Uploads and My channel are paused.":`Your YouTube login ends in ${untilText(y.loginExpiresAt)}.`}</span><button class="go" type="button">Log in again</button>`;
+  el.querySelector("button").onclick=startLogin;
+}
+checkLogin().catch(()=>{});
+setInterval(()=>checkLogin().catch(()=>{}), 3600*1000);
+async function loadConnections(){
+  const s=await api("oauth-status",{});
+  const line=(label,c)=>`<div>${label}: ${c.connected?`<span class="badge ${c.login==="expired"?"b-red":"b-green"}">${c.login==="expired"?"login ended":"connected"}</span> ${esc(c.name||"")} <span class="muted">(via ${esc(c.via)}${c.loginExpiresAt&&c.login!=="expired"?`, login ends in ${untilText(c.loginExpiresAt)}`:""})</span>${c.via==="openiq"?` <a href="#" data-dc="${label.toLowerCase()}">disconnect</a>`:""}`:`<span class="badge b-red">not connected</span>`}</div>`;
+  $("#conn",stTab).innerHTML=line("YouTube",s.youtube)+line("Instagram",s.instagram)+(s.metaAppReady?"":`<div style="margin-top:6px">Connect Instagram needs your Meta app ID + secret (below).</div>`);
+  for(const a of $("#conn",stTab).querySelectorAll("[data-dc]")) a.onclick=async e=>{ e.preventDefault(); await api("oauth-disconnect",{platform:a.dataset.dc}); loadConnections(); };
+}
+$("#cyt",stTab).onclick=startLogin;
+$("#cig",stTab).onclick=()=>{ location.href="/oauth/meta/start"; };
+$("#msave",stTab).onclick=async()=>{
+  await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({metaAppId:$("#mid",stTab).value.trim(),metaAppSecret:$("#msec",stTab).value.trim()})});
+  $("#msec",stTab).value=""; toast("Meta app saved ✓ — now click Connect Instagram"); loadConnections();
+};
+async function loadSettings(){
+  loadConnections();
+  const s = await (await fetch("/api/settings")).json();
+  quotaUsed = (s.quota||{}).units||0; renderQuota();
+  $("#sstatus",stTab).textContent = (s.hasKey?"✓ YouTube API key saved. ":"No YouTube API key yet. ") + (s.hasVidiqKey?"✓ vidIQ MCP key saved. ":"") + " Quota used today: "+quotaUsed.toLocaleString()+" / 10,000 units.";
+  $("#skey",stTab).value = ""; $("#vkey",stTab).value = "";
+}
+$("#sgo", stTab).onclick = async () => {
+  const key=$("#skey",stTab).value.trim();
+  const r = await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({apiKey:key})});
+  const j = await r.json();
+  if(j.hasKey){ toast("Key saved ✓ — the Video, Channel and Trending tabs now work."); $("#sstatus",stTab).textContent="✓ API key saved."; }
+};
+$("#vgo", stTab).onclick = async () => {
+  const key=$("#vkey",stTab).value.trim();
+  const r = await fetch("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vidiqKey:key})});
+  const j = await r.json();
+  if(j.hasVidiqKey){ toast("vidIQ key saved ✓ — Keyword Research can now compare with real vidIQ data."); $("#sstatus",stTab).textContent="✓ vidIQ MCP key saved."; }
+};
+
+// ---------- UPLOAD ----------
+const upTab = document.createElement("section"); upTab.className="tab"; upTab.dataset.tab="upload";
+upTab.innerHTML = `
+<div class="card">
+  <h2>Video file <small>full path on this Mac (.mp4 / .mov)</small></h2>
+  <div class="row"><input type="text" id="ufile" placeholder="/Users/you/.../reel.mp4" style="flex:3"><button class="go" id="uprobe">Check</button></div>
+  <div id="uinfo" class="muted" style="margin-top:8px"></div>
+</div>
+<div class="grid g2">
+  <div class="card" data-only="instagram">
+    <h2>Instagram Reel <small>free · Graph API</small></h2>
+    <textarea id="ucap" placeholder="Caption with hashtags"></textarea>
+    <div class="row" style="margin-top:10px"><button class="go" id="ustage">1 · Upload &amp; stage</button><button class="go" id="upub" disabled>2 · Publish to Instagram</button></div>
+    <div id="uigst" class="muted" style="margin-top:8px">Staging uploads the reel but posts nothing. Every reel goes through vidIQ's free hosting first.</div>
+  </div>
+  <div class="card" data-only="youtube">
+    <h2>YouTube <small>free · Data API · uploads private</small></h2>
+    <div class="grid" style="gap:8px">
+      <input type="text" id="ytitle" placeholder="Title (max 100)">
+      <textarea id="ydesc" placeholder="Description"></textarea>
+      <input type="text" id="ytags" placeholder="tags, comma, separated">
+      <div class="row"><select id="ycat" aria-label="YouTube category">${[["22","People & Blogs"],["20","Gaming"],["24","Entertainment"],["23","Comedy"],["26","Howto & Style"],["27","Education"],["28","Science & Technology"],["17","Sports"],["10","Music"],["2","Cars & Vehicles"],["1","Film & Animation"],["15","Pets & Animals"],["19","Travel & Events"],["25","News & Politics"]].map(([v,l])=>`<option value="${v}">${l}</option>`).join("")}</select>
+      <select id="ypriv"><option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option></select>
+      <label class="muted" for="ywhen" style="display:flex;align-items:center;gap:8px">Publish at <input type="datetime-local" id="ywhen"></label></div>
+      <div class="muted">Pick a time to schedule it (it stays private until then). Leave empty to upload now.</div>
+      <div class="row"><button class="go" id="yup">Upload to YouTube</button><button id="ypub" hidden>Make public</button></div>
+    </div>
+    <div id="yst" class="muted" style="margin-top:8px"></div>
+  </div>
+</div>`;
+main.insertBefore(upTab, main.lastElementChild);
+$("#ycat",upTab).value=localStorage.getItem("openiq.ytcat")||"20"; // last used category, Gaming until then
+{
+  let containerId=null;
+  const file=()=>$("#ufile",upTab).value.trim();
+  const busy=(b,on,label)=>{ b.disabled=on; if(label) b.textContent=label; };
+  $("#uprobe",upTab).onclick=async()=>{
+    const d=await api("publish-probe",{file:file()});
+    $("#uinfo",upTab).textContent=`${dur(Math.round(d.durationSec))} · ${(d.sizeBytes/1e6).toFixed(1)} MB · ${d.width}×${d.height} ${d.codec} · Instagram route: ${d.instagramRoute}`;
+  };
+  async function poll(){
+    const st=$("#uigst",upTab);
+    for(let i=0;i<60;i++){
+      const s=await api("publish-ig-status",{containerId});
+      st.textContent="Instagram processing: "+s.status_code;
+      if(s.status_code==="FINISHED"){ $("#upub",upTab).disabled=false; st.textContent="Ready. Nothing is posted until you click Publish (staged copy expires in 24 h)."; return; }
+      if(s.status_code==="ERROR"||s.status_code==="EXPIRED"){ st.textContent="Instagram rejected it: "+s.status; return; }
+      await new Promise(r=>setTimeout(r,8000));
+    }
+  }
+  $("#ustage",upTab).onclick=async()=>{
+    const b=$("#ustage",upTab); busy(b,true,"Uploading…"); $("#upub",upTab).disabled=true;
+    try{ const d=await api("publish-ig-stage",{file:file(), caption:$("#ucap",upTab).value}); containerId=d.containerId; await poll(); }
+    finally{ busy(b,false,"1 · Upload & stage"); }
+  };
+  $("#upub",upTab).onclick=async()=>{
+    const b=$("#upub",upTab); if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Click again to post publicly"; return; }
+    b.dataset.armed=""; busy(b,true,"Publishing…");
+    try{ const d=await api("publish-ig-go",{containerId}); $("#uigst",upTab).innerHTML=d.permalink?`Posted: <a href="${esc(d.permalink)}" target="_blank">${esc(d.permalink)}</a>`:"Posted (media "+esc(d.mediaId)+")"; }
+    finally{ b.textContent="2 · Publish to Instagram"; }
+  };
+  $("#yup",upTab).onclick=async()=>{
+    const b=$("#yup",upTab); busy(b,true,"Uploading…");
+    try{
+      const d=await api("publish-yt",{file:file(), title:$("#ytitle",upTab).value.trim(), description:$("#ydesc",upTab).value,
+        tags:$("#ytags",upTab).value, categoryId:(localStorage.setItem("openiq.ytcat",$("#ycat",upTab).value), $("#ycat",upTab).value), privacy:$("#ypriv",upTab).value, publishAt:$("#ywhen",upTab).value?new Date($("#ywhen",upTab).value).toISOString():null});
+      $("#yst",upTab).innerHTML=`Uploaded ${esc(d.privacy)}${d.publishAt?" · scheduled "+esc(d.publishAt):""}: <a href="${esc(d.url)}" target="_blank">${esc(d.url)}</a>`;
+      ytVideoId=d.videoId; $("#ypub",upTab).hidden=d.privacy==="public";
+    } finally{ busy(b,false,"Upload to YouTube"); }
+  };
+  let ytVideoId=null;
+  $("#ypub",upTab).onclick=async()=>{
+    const b=$("#ypub",upTab); if(b.dataset.armed!=="1"){ b.dataset.armed="1"; b.textContent="Click again to make it public"; return; }
+    b.dataset.armed=""; busy(b,true,"Publishing…");
+    try{ const d=await api("publish-yt-privacy",{videoId:ytVideoId, privacy:"public"});
+      $("#yst",upTab).innerHTML=`Now ${esc(d.privacy)}: <a href="${esc(d.url)}" target="_blank">${esc(d.url)}</a>`; b.hidden=true; }
+    finally{ busy(b,false,"Make public"); }
+  };
+}
+
+// ---------- COVER ----------
+const cvTab = document.createElement("section"); cvTab.className="tab"; cvTab.dataset.tab="cover";
+cvTab.innerHTML = `
+<style>
+.cv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.cv-grid button{position:relative;padding:0;border:2px solid var(--line2);border-radius:var(--r);background:var(--inset);cursor:pointer;overflow:hidden;aspect-ratio:16/9}
+.cv-grid button img{width:100%;height:100%;object-fit:cover;display:block}
+.cv-grid button span{position:absolute;left:4px;bottom:4px;font:600 11px var(--mono);background:#000c;color:var(--text);padding:0 4px;border-radius:3px}
+.cv-grid button[aria-pressed=true]{border-color:var(--accent);box-shadow:3px 3px 0 var(--shadow)}
+.cv-grid button b{position:absolute;right:4px;top:4px;background:var(--accent);color:#000;font:700 12px var(--mono);padding:0 6px;border-radius:3px}
+.cv-out{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+.cv-out img{max-height:560px;max-width:100%;border:2px solid var(--line);border-radius:var(--r)}
+.cv-focus{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim)}
+</style>
+<div class="card">
+  <h2>Clip <small>full path to your recording or reel (.mp4 / .mov) · free, made on this Mac</small></h2>
+  <div class="row"><input type="text" id="cvfile" placeholder="/Users/you/.../clip.mp4" style="flex:3">
+    <select id="cvn" aria-label="How many frames" style="flex:0 0 auto"><option value="12">12 frames</option><option value="24">24 frames</option></select>
+    <button class="go" id="cvload">Load frames</button></div>
+  <div id="cvinfo" class="muted" style="margin-top:8px">Pick 1 frame for a single shot, or 2 for a split (first on top / left). Picks stay when you load another clip, so a split can mix two clips.</div>
+  <div class="cv-grid" id="cvframes"></div>
+</div>
+<div class="grid g2">
+  <div class="card">
+    <h2>Text &amp; layout</h2>
+    <div class="grid" style="gap:8px">
+      <input type="text" id="cvhead" placeholder="Headline (yellow) e.g. BULLETPROOF" maxlength="40">
+      <input type="text" id="cvsub" placeholder="Second line (white) e.g. CAR NOBODY KNOWS" maxlength="40">
+      <div class="row"><input type="text" id="cvbadge" placeholder="Red badge e.g. FREE" maxlength="40"><input type="text" id="cvcorner" placeholder="Corner e.g. GTA 6" maxlength="40"></div>
+      <div class="row"><select id="cvori" aria-label="Format"><option value="portrait">Reel / Short cover 9:16</option><option value="landscape">YouTube thumbnail 16:9</option></select>
+        <label class="muted" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="cvhud" checked> Blur game HUD</label></div>
+      <div id="cvfocus"></div>
+      <div class="row"><button class="go" id="cvgo" disabled>Make cover</button></div>
+    </div>
+    <div class="method">Frames are cropped around the focus point you set. Text, badge and the purple-edged band are drawn by <code>cover_render.py</code>; the 9:16 band sits inside Instagram's 3:4 grid crop.</div>
+  </div>
+  <div class="card"><h2>Result</h2><div id="cvout" class="muted">Nothing made yet.</div></div>
+</div>`;
+main.insertBefore(cvTab, main.lastElementChild);
+{
+  let clip=null, picks=[];
+  const file=()=>$("#cvfile",cvTab).value.trim();
+  function drawFrames(){
+    $("#cvframes",cvTab).innerHTML=(clip?clip.frames:[]).map(f=>{const i=picks.findIndex(p=>p.file===clip.file&&p.t===f.t);
+      return `<button data-t="${f.t}" aria-pressed="${i>=0}" aria-label="Frame at ${f.t} seconds"><img src="${esc(f.url)}" alt="" loading="lazy"><span>${f.t.toFixed(1)}s</span>${i>=0?`<b>${i+1}</b>`:""}</button>`;}).join("");
+    for(const b of $("#cvframes",cvTab).querySelectorAll("button")) b.onclick=()=>{
+      const t=Number(b.dataset.t), i=picks.findIndex(p=>p.file===clip.file&&p.t===t);
+      if(i>=0) picks.splice(i,1); else { if(picks.length===2) picks.shift(); picks.push({file:clip.file,t,cx:.5}); }
+      drawFrames();
+    };
+    $("#cvfocus",cvTab).innerHTML=picks.map((p,i)=>`<label class="cv-focus">Frame ${i+1} <code>${esc(p.file.split("/").pop())} ${p.t.toFixed(1)}s</code> focus <span aria-hidden="true">L</span><input type="range" min="0" max="1" step="0.02" value="${p.cx}" data-i="${i}" style="flex:1"><span aria-hidden="true">R</span></label>`).join("");
+    for(const r of $("#cvfocus",cvTab).querySelectorAll("input")) r.oninput=()=>{ picks[Number(r.dataset.i)].cx=Number(r.value); };
+    $("#cvgo",cvTab).disabled=!picks.length;
+  }
+  $("#cvload",cvTab).onclick=async()=>{
+    const b=$("#cvload",cvTab); b.disabled=true; b.textContent="Loading…"; $("#cvinfo",cvTab).textContent="Grabbing frames (4K HDR clips take a while)…";
+    try{ clip=await api("cover-frames",{file:file(), count:Number($("#cvn",cvTab).value)});
+      $("#cvinfo",cvTab).textContent=`${dur(Math.round(clip.durationSec))}${clip.hdr?" · HDR, tone-mapped":""} · pick 1 frame for a single shot, or 2 for a split. Earlier picks from other clips are kept.`; drawFrames(); }
+    catch(e){ $("#cvinfo",cvTab).textContent="Could not load frames."; }
+    finally{ b.disabled=false; b.textContent="Load frames"; }
+  };
+  $("#cvgo",cvTab).onclick=async()=>{
+    const b=$("#cvgo",cvTab); b.disabled=true; b.textContent="Making…";
+    try{
+      const d=await api("cover-render",{picks, orientation:$("#cvori",cvTab).value, headline:$("#cvhead",cvTab).value,
+        subline:$("#cvsub",cvTab).value, badge:$("#cvbadge",cvTab).value, corner:$("#cvcorner",cvTab).value, blurHud:$("#cvhud",cvTab).checked});
+      $("#cvout",cvTab).innerHTML=`<div class="cv-out"><img src="${esc(d.url)}?v=${Date.now()}" alt="Generated cover"><div class="muted">${d.width}×${d.height}<br>Saved to<br><code>${esc(d.path)}</code><br><a href="${esc(d.url)}" download>Download</a></div></div>`;
+    } finally{ b.disabled=!picks.length; b.textContent="Make cover"; }
+  };
+}
+
+// ---------- RADAR ----------
+const rdTab = document.createElement("section"); rdTab.className="tab"; rdTab.dataset.tab="radar";
+rdTab.innerHTML = `
+<div class="radar-head">
+  <div><p class="muted" style="font-size:13.5px;max-width:92ch;text-wrap:pretty">Shorts, Reels and TikToks on any topic, ranked by <b style="color:var(--text)">working score</b>: how far each beat its creator's usual views (50%), views per hour (30%) and engagement (20%). Collected every 6 h.</p></div>
+  <div class="row" id="rdplat" role="group" aria-label="Platform">
+    <button class="ghost" data-p="" aria-pressed="true">All</button><button class="ghost" data-p="youtube">YouTube</button><button class="ghost" data-p="instagram">Instagram</button><button class="ghost" data-p="tiktok">TikTok</button>
+  </div>
+</div>
+<form class="row rdsearch" id="rdsearch" role="search"><input type="search" id="rdq2" placeholder="Search any topic or #hashtag, e.g. GTA 6 heist, #gta6" aria-label="Topic to rank"><button class="go" type="submit">Rank Shorts</button></form>
+<div id="rdsetup" class="muted rdnote"></div>
+<div class="catrow"><span class="catk">Topic</span><div class="cats" id="rdtopic" role="group" aria-label="Topic"></div></div>
+<div class="catrow"><span class="catk">Format</span><div class="cats" id="rdformat" role="group" aria-label="Format"></div></div>
+<div class="card" style="padding:0;overflow:hidden"><div id="rdtable" style="overflow-x:auto"></div></div>
+<div class="grid g2">
+  <div class="card"><h2>What the top 25 share</h2><div id="rdpat" class="pattern"></div></div>
+  <div class="card"><h2>Search terms <small>YouTube Shorts crawled for each, ≈100 quota units per term per crawl</small></h2>
+    <div id="rdq" style="margin-bottom:12px"></div>
+    <div class="row"><input type="text" id="rdqin" placeholder="add a topic to collect every 6 h"><button class="go" id="rdqadd">Add</button></div>
+    <div class="row" style="margin-top:12px"><button class="ghost" id="rdcrawl">Crawl now</button><span id="rddb" class="muted"></span></div>
+  </div>
+</div>
+<div class="card"><h2>Shorts benchmarks <small>what a Short typically gets, by channel size and by length · imported research dataset</small></h2><div id="rdbench" class="grid g2"></div></div>`;
+main.insertBefore(rdTab, main.firstChild);
+{
+  let platform="", topic="", format="", q="", bench=null;
+  // One chip row: All + each group with post count, average score, and "top" on the best real group.
+  function chipRow(el, groups, current, set){
+    const total=groups.reduce((n,c)=>n+c.posts,0), best=groups[0];
+    el.innerHTML = `<button class="cat" data-c="" aria-pressed="${!current}">All <span>${total}</span></button>`
+      + groups.map(c=>`<button class="cat" data-c="${esc(c.category)}" aria-pressed="${c.category===current}" title="${c.posts} posts · average score ${c.avgScore} · best ${c.topScore}">${esc(c.category)} <span>${c.posts}</span><b class="${c.avgScore>=70?"hi":c.avgScore>=55?"mid":""}">${c.avgScore}</b>${best&&c.category===best.category&&c.posts>=3&&c.category!=="Other"&&groups.length>1?'<em>top</em>':""}</button>`).join("");
+    for(const b of el.querySelectorAll("button")) b.onclick=()=>{ set(b.dataset.c); runRadar(); };
+  }
+  const fmtBreak=b=>b==null?"—":b>=100?Math.round(b)+"×":b.toFixed(1)+"×";
+  for(const b of rdTab.querySelectorAll("#rdplat button")) b.onclick=()=>{ platform=b.dataset.p; for(const x of rdTab.querySelectorAll("#rdplat button")) x.setAttribute("aria-pressed", x===b); runRadar(); };
+  $("#rdsearch",rdTab).onsubmit=e=>{ e.preventDefault(); q=$("#rdq2",rdTab).value.trim(); topic=""; format=""; runRadar(); };
+  window.setRadarPlatform = p => { platform=p; for(const x of rdTab.querySelectorAll("#rdplat button")) x.setAttribute("aria-pressed", x.dataset.p===p); };
+  window.runRadar = async function(){
+    const box=$("#rdtable",rdTab); box.innerHTML=`<div style="padding:18px"><span class="spin"></span>Loading ranking…</div>`;
+    const d=await api("radar",{q:q||null, platform:platform||null, topic:topic||null, format:format||null, limit:40});
+    if((topic && !d.topics.some(c=>c.category===topic)) || (format && !d.formats.some(c=>c.category===format))) { topic=""; format=""; return runRadar(); }
+    chipRow($("#rdtopic",rdTab), d.topics, topic, v=>{ topic=v; });
+    chipRow($("#rdformat",rdTab), d.formats, format, v=>{ format=v; });
+    const h=d.hashtag;
+    $("#rdsetup",rdTab).innerHTML = h ? `<b>#${esc(h.tag)}</b> on YouTube: <b>${h.videos!=null?nfmt(h.videos):"?"}</b> videos from <b>${h.channels!=null?nfmt(h.channels):"?"}</b> channels. ${h.instagram?`Instagram: <b>${h.instagram.mediaCount!=null?nfmt(h.instagram.mediaCount):"?"}</b> posts (read ${ago(new Date(h.instagram.at).toISOString())}).`:`Instagram: open <a href="https://www.instagram.com/explore/tags/${encodeURIComponent(h.tag)}/" target="_blank" rel="noopener">#${esc(h.tag)} on instagram.com</a> with the OpenIQ extension, then search again.`} <a href="#" id="rdclear">Back to your saved search terms</a>
+      ${h.instagram&&h.instagram.related.length?`<div class="cats" style="margin-top:8px"><span class="catk">Instagram</span>${h.instagram.related.slice(0,10).map(r=>`<button class="cat" data-tag="${esc(r.tag)}">#${esc(r.tag)} <span>${r.mediaCount!=null?nfmt(r.mediaCount):"?"}</span></button>`).join("")}</div>`:""}
+      ${h.related&&h.related.length?`<div class="cats" style="margin-top:8px">${h.related.map(r=>`<button class="cat" data-tag="${esc(r.tag)}" title="used by ${r.posts} of these Shorts">#${esc(r.tag)} <span>${r.videos!=null?nfmt(r.videos):"?"}</span></button>`).join("")}</div>`:""}`
+      : q ? `YouTube Shorts for <b>${esc(q)}</b> from the last 30 days, topics found in their titles. <a href="#" id="rdclear">Back to your saved search terms</a>`
+      : `Showing your saved search terms, collected every 6 h. Search above to rank any other topic.`;
+    for(const b of $("#rdsetup",rdTab).querySelectorAll("[data-tag]")) b.onclick=()=>{ q="#"+b.dataset.tag; $("#rdq2",rdTab).value=q; topic=""; format=""; runRadar(); };
+    const clr=$("#rdclear",rdTab); if(clr) clr.onclick=e=>{ e.preventDefault(); q=""; $("#rdq2",rdTab).value=""; topic=""; format=""; runRadar(); };
+    box.innerHTML = d.posts.length ? `<table><thead><tr><th class="num">score</th><th>post</th><th>breakout vs creator</th><th class="num">views</th><th class="num">views/h</th><th class="num">eng.</th><th class="num">age</th></tr></thead><tbody>
+      ${d.posts.map(p=>{ const sc=p.score; const col=sc>=80?"green":sc>=60?"accent":"dim";
+        return `<tr>
+        <td class="num"><span class="score" style="color:var(--${col==="dim"?"text":col})">${sc}</span></td>
+        <td style="max-width:0;width:46%"><div class="post"><a href="${esc(p.url)}" target="_blank" rel="noopener" title="${esc(p.caption||"")}">${esc((p.caption||"(no caption)").replace(/#\S+/g,"").trim().slice(0,90)||p.caption)}</a>
+          <span class="muted"><span class="plat p-${esc(p.platform)}">${esc(p.platform==="youtube"?"YT":p.platform==="instagram"?"IG":"TT")}</span> ${esc(p.creator||"")} <span class="catlbl">· ${esc(p.topic)} · ${esc(p.format)}</span>${p.breakoutBy==="likes"?" · by likes":""}</span></div></td>
+        <td style="white-space:nowrap">${meter(p.breakout?Math.log10(Math.max(p.breakout,1))/4:0, "accent", true)} <span class="num" style="margin-left:6px">${fmtBreak(p.breakout)}</span></td>
+        <td class="num">${nfmt(p.views)}</td><td class="num">${p.vph!=null?nfmt(p.vph):"—"}</td>
+        <td class="num">${p.engagement!=null?(p.engagement*100).toFixed(1)+"%":"—"}</td>
+        <td class="num">${p.posted_at?ago(new Date(p.posted_at*1000).toISOString()):"—"}</td></tr>`; }).join("")}</tbody></table>`
+      : `<div class="empty" style="margin:18px">Nothing collected for this platform yet. Add a search term and press Crawl now.</div>`;
+    const pt=d.patterns;
+    $("#rdpat",rdTab).innerHTML = `
+      <div><h3>Median length</h3><div class="stat" style="display:inline-block"><div class="v">${pt.medianDurationSec?dur(Math.round(pt.medianDurationSec)):"—"}</div><div class="k">across ${pt.sample} posts</div></div></div>
+      <div><h3>Title words</h3>${pt.topWords.slice(0,10).map(([w,n])=>`<span class="tag">${esc(w)} <span class="muted">${n}</span></span>`).join("")||'<span class="muted">—</span>'}</div>
+      <div><h3>Hashtags</h3>${pt.topHashtags.slice(0,8).map(([w,n])=>`<span class="tag">${esc(w)} <span class="muted">${n}</span></span>`).join("")||'<span class="muted">—</span>'}</div>`;
+    renderQueries(d.queries); $("#rddb",rdTab).textContent=`${d.db.shortformPosts} posts · ${d.db.shortformSnapshots} snapshots stored`;
+    if(!bench) bench = api("benchmarks",{topic:"Tech / Gaming"}).then(renderBench, e=>{ $("#rdbench",rdTab).innerHTML=`<p class="muted">No benchmark dataset imported yet.</p>`; bench=null; });
+  };
+  const pct=v=>v==null?"—":(v*100).toFixed(1)+"%";
+  function renderBench(b){
+    if(!b.total){ $("#rdbench",rdTab).innerHTML=`<p class="muted">No benchmark dataset imported yet.</p>`; return; }
+    $("#rdbench",rdTab).innerHTML = `
+      <div><h3 style="font:500 12px var(--sans);color:var(--faint);margin-bottom:8px">By channel size · ${esc(b.topic)}</h3>
+        <table><thead><tr><th>subscribers</th><th class="num">Shorts</th><th class="num">median views</th><th class="num">views per sub</th><th class="num">likes+comments / views</th></tr></thead><tbody>
+        ${b.byChannelSize.map(r=>`<tr><td>${esc(r.tier)}</td><td class="num">${nfmt(r.posts)}</td><td class="num">${r.medianViews!=null?nfmt(r.medianViews):"—"}</td><td class="num">${r.viewsPerSub!=null?r.viewsPerSub.toFixed(2):"—"}</td><td class="num">${pct(r.engagement)}</td></tr>`).join("")}</tbody></table></div>
+      <div><h3 style="font:500 12px var(--sans);color:var(--faint);margin-bottom:8px">By length · ${esc(b.topic)}</h3>
+        <table><thead><tr><th>length</th><th class="num">Shorts</th><th class="num">median views</th><th class="num">likes+comments / views</th></tr></thead><tbody>
+        ${b.byLength.map(r=>`<tr><td>${esc(r.bucket)}</td><td class="num">${nfmt(r.posts)}</td><td class="num">${r.medianViews!=null?nfmt(r.medianViews):"—"}</td><td class="num">${pct(r.engagement)}</td></tr>`).join("")}</tbody></table>
+        <p class="muted" style="margin-top:10px">${nfmt(b.total)} public Shorts from ${esc(b.topic)} and ${b.topics.length-1} other topics, published January 2025 – April 2026 (YTShorts-92K, Kaggle, CC0). Views were read once, at varying ages.</p></div>`;
+  }
+  function renderQueries(q){
+    $("#rdq",rdTab).innerHTML = q.map(t=>`<span class="tag">${esc(t)} <button class="ghost" style="padding:0 5px;margin-left:4px;font-size:11px" data-rm="${esc(t)}" aria-label="Remove ${esc(t)}">×</button></span>`).join("")||'<span class="muted">No terms yet.</span>';
+    for(const b of $("#rdq",rdTab).querySelectorAll("[data-rm]")) b.onclick=async()=>{ const r=await api("radar-query",{query:b.dataset.rm, remove:true}); renderQueries(r.queries); };
+  }
+  $("#rdqadd",rdTab).onclick=async()=>{ const q=$("#rdqin",rdTab).value.trim(); if(!q) return; const r=await api("radar-query",{query:q}); $("#rdqin",rdTab).value=""; renderQueries(r.queries); toast("Added — it will be crawled in the next run"); };
+  $("#rdqin",rdTab).onkeydown=e=>{ if(e.key==="Enter") $("#rdqadd",rdTab).click(); };
+  $("#rdcrawl",rdTab).onclick=async()=>{ const b=$("#rdcrawl",rdTab); b.disabled=true; b.textContent="Crawling… (a few minutes)"; try{ await api("radar-crawl",{}); toast("Crawl finished"); runRadar(); } finally{ b.disabled=false; b.textContent="Crawl now"; } };
+}
+
+// ---------- ACCOUNT SWITCHER ----------
+const PLATFORM_ICON = {
+  youtube:'<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7 5h10a5 5 0 015 5v4a5 5 0 01-5 5H7a5 5 0 01-5-5v-4a5 5 0 015-5zm3 4v6l5-3z"/></svg>',
+  instagram:'<svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 100 8 4 4 0 000-8zm0 2.2a1.8 1.8 0 110 3.6 1.8 1.8 0 010-3.6zM17.3 5.6a1.1 1.1 0 100 2.2 1.1 1.1 0 000-2.2z"/><path d="M8 3h8a5 5 0 015 5v8a5 5 0 01-5 5H8a5 5 0 01-5-5V8a5 5 0 015-5zm0 2.2A2.8 2.8 0 005.2 8v8A2.8 2.8 0 008 18.8h8a2.8 2.8 0 002.8-2.8V8A2.8 2.8 0 0016 5.2z" fill-rule="evenodd"/></svg>',
+};
+const PLATFORM_NAME = { youtube:"YouTube", instagram:"Instagram" };
+let accounts = { youtube:null, instagram:null };
+let activePlatform = localStorage.getItem("openiq.platform")==="instagram" ? "instagram" : "youtube";
+function renderAccounts(){
+  $("#rail").innerHTML = ["youtube","instagram"].map(p=>`<button data-p="${p}" aria-pressed="${p===activePlatform}">${PLATFORM_ICON[p]}${PLATFORM_NAME[p]}</button>`).join("");
+  for(const b of $("#rail").querySelectorAll("button")) b.onclick=()=>setPlatform(b.dataset.p);
+  const a=accounts[activePlatform], ok=a&&!a.error;
+  $("#acct").innerHTML = (ok&&a.avatar?`<img src="${esc(a.avatar)}" alt="" referrerpolicy="no-referrer">`:`<span class="ph">${activePlatform==="youtube"?"YT":"IG"}</span>`)
+    + `<div><b>${esc(ok?a.name:PLATFORM_NAME[activePlatform])}</b><span>${ok?esc(a.handle||"")+(a.followers!=null?" · "+nfmt(a.followers)+(activePlatform==="youtube"?" subs":" followers"):""):(a&&a.error?"login needs attention":"not connected")+' · <a href="#settings">Settings</a>'}</span></div>`;
+  $("#crumbacct").textContent = ok ? a.name : PLATFORM_NAME[activePlatform];
+  numberNav();
+}
+// Visible nav items get number keys 1–9 (shown on hover, pressed anywhere outside a text field).
+function numberNav(){ let n=0; for(const b of nav.querySelectorAll("button")){ const vis=!b.dataset.only||b.dataset.only===activePlatform; const k=b.querySelector("kbd"); if(k) k.textContent = vis&&n<9 ? String(++n) : ""; } }
+function setPlatform(p){
+  activePlatform=p; localStorage.setItem("openiq.platform",p); document.body.dataset.platform=p; renderAccounts();
+  const cv=document.getElementById("cvori"); if(cv) cv.value = p==="instagram"?"portrait":"landscape";
+  if(window.setRadarPlatform) setRadarPlatform(p);
+  const cur=(location.hash||"").slice(1);
+  if(ONLY[cur] && ONLY[cur]!==p) showTab("radar"); else if(cur==="radar"||!cur) runRadar();
+}
+document.body.dataset.platform=activePlatform;
+{ const cv=document.getElementById("cvori"); if(cv) cv.value = activePlatform==="instagram"?"portrait":"landscape"; }
+if(window.setRadarPlatform) setRadarPlatform(activePlatform);
+renderAccounts();
+api("accounts",{}).then(d=>{ accounts={youtube:d.youtube,instagram:d.instagram}; renderAccounts(); }).catch(()=>{});
+
+// ---------- COMMAND PALETTE (⌘K) + number keys ----------
+const pal=$("#palette"), palq=$("#palq"), pall=$("#pall");
+let palItems=[], palSel=0;
+function palEntries(){
+  const pages=[...nav.querySelectorAll("button")].filter(b=>!b.dataset.only||b.dataset.only===activePlatform)
+    .map(b=>({label:TITLES[b.dataset.tab], hint:"Page", icon:ICONS[b.dataset.tab], run:()=>showTab(b.dataset.tab)}));
+  const other=activePlatform==="youtube"?"instagram":"youtube";
+  return [...pages,
+    {label:`Switch to ${PLATFORM_NAME[other]}`, hint:"Account", icon:'<path d="M7 7h11l-3-3M17 17H6l3 3"/>', run:()=>setPlatform(other)},
+    {label:"Crawl radar now", hint:"Action", icon:ICONS.radar, run:()=>{ showTab("radar"); const b=document.getElementById("rdcrawl"); if(b) b.click(); }}];
+}
+function palRender(){
+  const q=palq.value.trim().toLowerCase();
+  palItems=palEntries().filter(e=>e.label.toLowerCase().includes(q)); palSel=Math.min(palSel,Math.max(0,palItems.length-1));
+  pall.innerHTML=palItems.map((e,i)=>`<li role="option" data-i="${i}" aria-selected="${i===palSel}"><svg viewBox="0 0 24 24" aria-hidden="true">${e.icon||""}</svg>${esc(e.label)}<small>${e.hint}</small></li>`).join("")||'<li aria-selected="false">No match</li>';
+  for(const li of pall.querySelectorAll("li[data-i]")) li.onclick=()=>palRun(+li.dataset.i);
+}
+function palOpen(){ palq.value=""; palSel=0; palRender(); pal.showModal(); palq.focus(); }
+function palRun(i){ const e=palItems[i]; pal.close(); if(e) e.run(); }
+palq.oninput=()=>{ palSel=0; palRender(); };
+palq.onkeydown=e=>{ if(e.key==="ArrowDown"){ e.preventDefault(); palSel=Math.min(palSel+1,palItems.length-1); palRender(); }
+  else if(e.key==="ArrowUp"){ e.preventDefault(); palSel=Math.max(palSel-1,0); palRender(); }
+  else if(e.key==="Enter"){ e.preventDefault(); palRun(palSel); } };
+pal.onclick=e=>{ if(e.target===pal) pal.close(); };
+$("#cmdkbtn").onclick=palOpen;
+document.addEventListener("keydown",e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){ e.preventDefault(); pal.open?pal.close():palOpen(); return; }
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)||pal.open;
+  if(typing||e.metaKey||e.ctrlKey||e.altKey||!/^[1-9]$/.test(e.key)) return;
+  const b=[...nav.querySelectorAll("button")].find(x=>x.querySelector("kbd")&&x.querySelector("kbd").textContent===e.key);
+  if(b) showTab(b.dataset.tab);
+});
+
+</script>
+<script src="/grow.js"></script>
+<script>
+const fromHash=()=>{ const h=location.hash.slice(1); return h in TITLES ? h : "radar"; };
+window.addEventListener("hashchange", ()=>showTab(fromHash()));
+showTab(fromHash());
+renderQuota();
+fetch("/api/settings").then(r=>r.json()).then(s=>{ quotaUsed=(s.quota||{}).units||0; renderQuota(); }).catch(()=>{});
+</script>
+</body>
+</html>

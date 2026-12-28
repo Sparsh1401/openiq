@@ -1,0 +1,9 @@
+# keys, logins, database, covers and backups: never commit
+data/
+.env*
+client_secret*.json
+*.log
+.DS_Store
+.impeccable/
+__pycache__/
+node_modules/

@@ -1,0 +1,20 @@
+#openiq-card{position:fixed;left:16px;bottom:16px;z-index:2147483000;width:300px;background:#111318;color:#e8edf4;border:1px solid #2a2f3a;border-radius:10px;
+  font:13px/1.45 system-ui,-apple-system,sans-serif;box-shadow:0 8px 28px #0008;overflow:hidden}
+#openiq-card header{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#181b22;cursor:pointer;user-select:none}
+#openiq-card header b{font-weight:700}#openiq-card header b i{font-style:normal;background:#f5c518;color:#000;border-radius:3px;padding:0 3px;margin-left:1px}
+#openiq-card header span{margin-left:auto;color:#8b93a3;font-size:12px}
+#openiq-card .oq-body{padding:10px}
+#openiq-card.oq-min .oq-body{display:none}
+#openiq-card.oq-min{width:auto}#openiq-card.oq-min header span{margin-left:8px}
+#openiq-card .oq-btn{all:unset;cursor:pointer;width:20px;height:20px;line-height:20px;text-align:center;border-radius:4px;color:#e8edf4;font-weight:700;background:#262b36}
+#openiq-card .oq-btn:hover{background:#343b4a}
+#openiq-card .oq-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+#openiq-card .oq-stat{background:#1a1e26;border-radius:6px;padding:6px 8px}
+#openiq-card .oq-stat b{display:block;font:600 16px ui-monospace,Menlo,monospace}
+#openiq-card .oq-stat small{color:#8b93a3}
+#openiq-card .oq-green{color:#4ade80}#openiq-card .oq-yellow{color:#facc15}#openiq-card .oq-red{color:#f87171}
+#openiq-card .oq-tags{display:flex;flex-wrap:wrap;gap:4px;max-height:96px;overflow:auto}
+#openiq-card .oq-tags button{all:unset;cursor:pointer;background:#222734;border-radius:4px;padding:1px 6px;font-size:12px}
+#openiq-card .oq-tags button:hover{background:#2f3646}
+#openiq-card a{color:#7cb4ff}
+#openiq-card .oq-muted{color:#8b93a3;font-size:12px}
