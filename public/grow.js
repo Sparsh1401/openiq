@@ -192,14 +192,16 @@ const wrTab = tab("write", `
   <div class="card"><h2>Test your own title</h2><input type="text" id="wmine" placeholder="Type a title to score it as you type" style="width:100%"><div id="wmineout" style="margin-top:10px"></div></div></div>
 <div class="card"><h2>Description &amp; tags <small id="wdsrc"></small></h2><div id="wdout" class="muted">Nothing yet.</div></div>`);
 const checksHtml = (c) => c.checks.map(k => `<div class="check ${k.pass ? "pass" : "fail"}"><span class="mark">${k.pass ? "✔" : "✘"}</span><span style="flex:1">${esc(k.label)} <span class="muted">(${k.weight})</span></span><span class="muted">${esc(k.detail)}</span></div>`).join("");
+const estimateHtml = (v) => `<div class="method">vidIQ-style estimate: <b>${v.score}</b>${v.matched.length ? " · " + v.matched.map(m => `${esc(m.label)} ${m.points > 0 ? "+" : ""}${m.points}`).join(" · ") : ""}. A rough guess from 152 titles vidIQ scored, not a click forecast.</div>`;
 async function runTitles() {
   const topic = $("#wtopic", wrTab).value.trim(); if (!topic) return toast("Say what the video is about first.");
   const out = $("#wtout", wrTab); out.innerHTML = '<span class="spin"></span>';
   try {
     const d = await api("write-titles", { topic, keyword: $("#wkw", wrTab).value.trim(), notes: $("#wnotes", wrTab).value.trim() });
     $("#wsrc", wrTab).textContent = "from " + d.source;
-    out.innerHTML = `<table>${d.titles.map(t => `<tr><td>${esc(t.title)}</td><td class="num"><span class="badge ${t.score >= 80 ? "b-green" : t.score >= 55 ? "b-yellow" : "b-red"}">${t.score}</span></td>
-      <td><button class="ghost" data-copy="${esc(t.title)}">Copy</button></td></tr>`).join("")}</table>`;
+    out.innerHTML = `<table>${d.titles.map(t => `<tr><td>${esc(t.title)}<div class="muted">${esc(t.style)}</div></td><td class="num"><span class="badge ${t.score >= 80 ? "b-green" : t.score >= 55 ? "b-yellow" : "b-red"}">${t.score}</span></td>
+      <td><button class="ghost" data-copy="${esc(t.title)}">Copy</button></td></tr>`).join("")}</table>
+      <div class="method">Sorted by title style, learned from videos saved in OpenIQ: ${d.styles.filter(s => s.lift !== 1).map(s => `${esc(s.id)} ${s.lift}× usual views (${s.videos} videos)`).join(" · ") || "not enough saved videos yet"}. Use it for variety, not to pick a winner: on channels it had not seen, it chose the higher-viewed title only about half the time. The number is the format checklist.</div>`;
   } catch (e) { out.textContent = e.message; }
 }
 $("#wtitles", wrTab).onclick = runTitles;
@@ -219,7 +221,7 @@ let mineTimer = null;
 $("#wmine", wrTab).oninput = () => { clearTimeout(mineTimer); mineTimer = setTimeout(async () => {
   const title = $("#wmine", wrTab).value.trim(); if (!title) { $("#wmineout", wrTab).innerHTML = ""; return; }
   const c = await api("title-score", { title, keyword: $("#wkw", wrTab).value.trim() });
-  $("#wmineout", wrTab).innerHTML = `<div class="bigscore">${c.score}<small>/100</small></div>${checksHtml(c)}`; }, 250); };
+  $("#wmineout", wrTab).innerHTML = `<div class="bigscore">${c.score}<small>/100</small></div>${checksHtml(c)}${estimateHtml(c.vidiqEstimate)}`; }, 250); };
 document.addEventListener("click", e => { const b = e.target.closest("[data-copy]"); if (!b) return;
   navigator.clipboard.writeText(b.dataset.copy).then(() => toast("Copied.")); });
 GROW.write = async () => {

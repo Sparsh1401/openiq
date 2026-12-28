@@ -23,6 +23,32 @@ function keywordAt(title, keyword) {
 }
 const MOBILE_CUTOFF = 60;
 
+// Patterns learned from 152 titles vidIQ scored (2026-12). Points are how much each one moved vidIQ's score.
+// On titles left out of the fit the ranking matched vidIQ only loosely (0.41 of 1): a hint, not a click forecast.
+const VIDIQ_BASE = 91.1, VIDIQ_PER_CHAR = 0.026, VIDIQ_SHORT = -1.2;
+const VIDIQ_PATTERNS = [
+  ["warning (don't, never, mistake)", 2.3, /\b(don'?t|never|stop|mistake|before it'?s)\b/i],
+  ["strong claim (easiest, ultimate, perfect)", 2.0, /\b(easiest|ultimate|perfect|cleanest|most|right way|best|biggest|insane)\b/i],
+  ["secret or hidden", 1.8, /\b(secret|hidden|nobody|truth|missing|unlock)\b/i],
+  ["story (... or so I)", 1.3, /\.\.\.|…|\bso i\b/i],
+  ["starts with I / how I", 0.7, /^\W*(i|my|we|how i)\b/i],
+  ["how to", 0.6, /\bhow to\b/i],
+  ["brackets", 0.6, /\(/],
+  ["emoji", -1.0, /[\u{1F300}-\u{1FAFF}]/u],
+  ["guide / walkthrough / tips", -1.1, /\b(guide|walkthrough|explained|tips|method)\b/i],
+  ["free", -1.2, /\bfree\b/i],
+  ["robbery / heist / raid", -1.4, /\b(robbery|robbing|heist|raid)\b/i],
+  ["no alarms / without", -1.5, /\b(no alarms?|zero alarms?|without|undetected|no tracker|unseen)\b/i],
+  ["dollar amount", -2.6, /\$\s?\d/],
+];
+/** Pure: rough guess of vidIQ's title score, with the patterns that moved it. */
+function vidiqEstimate(title) {
+  const t = String(title || "").replace(/(\s+#\w+)+\s*$/, "").trim();
+  const matched = VIDIQ_PATTERNS.filter(([, , re]) => re.test(t)).map(([label, points]) => ({ label, points }));
+  const raw = VIDIQ_BASE + Math.min(t.length, 100) * VIDIQ_PER_CHAR + (t.length < 45 ? VIDIQ_SHORT : 0) + matched.reduce((s, m) => s + m.points, 0);
+  return { score: Math.round(Math.max(0, Math.min(100, raw))), matched };
+}
+
 /** Pure: transparent title score out of 100 with per-check detail. */
 function scoreTitle(title, keyword = "") {
   // Shorts titles carry #hashtags at the end; they are not part of what a viewer reads as the title.
@@ -40,7 +66,7 @@ function scoreTitle(title, keyword = "") {
     { label: "No !!! or ??? spam", pass: !/[!?]{2,}/.test(t), weight: 5, detail: /[!?]{2,}/.test(t) ? "repeated punctuation" : "clean" },
     { label: "4–12 words", pass: words.length >= 4 && words.length <= 12, weight: 10, detail: `${words.length} words` },
   ];
-  return { title: t, score: checks.reduce((s, c) => s + (c.pass ? c.weight : 0), 0), checks };
+  return { title: t, score: checks.reduce((s, c) => s + (c.pass ? c.weight : 0), 0), checks, vidiqEstimate: vidiqEstimate(t) };
 }
 
 const TEMPLATES = [
@@ -54,21 +80,68 @@ const titleCase = (s) => /[A-Z]/.test(s) ? s : s.replace(/\b\w/g, c => c.toUpper
 /** Pure: pattern titles for a topic. */
 const templateTitles = (topic) => TEMPLATES.map(p => p.replace("{K}", titleCase(String(topic).trim())));
 
-function createWriter({ ai, suggest }) {
-  /** {titles:[{title, score, checks}], source} — best first. */
+// Title styles and how to ask for each. OpenIQ measures how much each style beats its own channel's usual views.
+const STYLES = [
+  { id: "secret", ask: "something hidden or that most people miss", re: /\b(secrets?|hidden|nobody|no one|didn'?t know|missed?|easter egg)\b/i },
+  { id: "strong claim", ask: "a strong claim that is true, such as easiest, best or fastest", re: /\b(best|worst|biggest|fastest|easiest|craziest|most|ultimate|perfect|insane)\b/i },
+  { id: "money", ask: "the exact amount of money made, only if the notes give one", re: /\$\s?\d|\bmillion\b/i },
+  { id: "free", ask: "something free the viewer can get, only if the notes say so", re: /\bfree\b/i },
+  { id: "story", ask: "a first-person story with a turn, such as I did X and Y happened", re: /\.\.\.|…|^\W*(i|we)\s+(\w+ed|found|stole|made|spent|got|became|went)\b/i },
+  { id: "how to", ask: "how to do the one thing the viewer wants", re: /\b(how to|how you|(easiest|best) way)\b/i },
+  { id: "question", ask: "a question the video answers", re: /\?|^\W*(what|why|can|is|does|do|who)\b/i },
+  { id: "warning", ask: "a mistake to avoid", re: /\b(don'?t|never|stop|before you|mistakes?|wrong|avoid)\b/i },
+];
+const MIN_CHANNEL_VIDEOS = 8, MIN_STYLE_VIDEOS = 12, SHRINK = 60;
+const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+const middle = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+/**
+ * Pure: how each title style did against its own channel's median views. rows: {channelId, title, views}.
+ * lift 1.4 = about 40% more views than the channel's other titles. Small samples are pulled towards 1.
+ */
+function learnStyles(rows) {
+  const channels = Map.groupBy(rows.filter(r => r.title && r.views >= 0), r => r.channelId);
+  const videos = [...channels.values()].filter(v => v.length >= MIN_CHANNEL_VIDEOS).flatMap(v => {
+    const usual = middle(v.map(x => x.views));
+    return usual >= 20 ? v.map(x => ({ title: x.title, gain: Math.log2((x.views + 1) / usual) })) : [];
+  });
+  return STYLES.map(({ id, re }) => {
+    const used = videos.filter(v => re.test(v.title)), rest = videos.filter(v => !re.test(v.title));
+    if (used.length < MIN_STYLE_VIDEOS || !rest.length) return { id, videos: used.length, lift: 1 };
+    const gain = mean(used.map(v => v.gain)) - mean(rest.map(v => v.gain));
+    return { id, videos: used.length, lift: Math.round(100 * 2 ** (gain * used.length / (used.length + SHRINK))) / 100 };
+  });
+}
+
+/** Pure: titles best first by learned style, one per style before any repeats; format problems push a title down. */
+function rankTitles(titles, keyword, styles) {
+  const liftOf = new Map(styles.map(s => [s.id, s.lift]));
+  const scored = titles.map(title => {
+    const card = scoreTitle(title, keyword);
+    const found = STYLES.filter(s => s.re.test(card.title)).map(s => ({ id: s.id, lift: liftOf.get(s.id) ?? 1 })).sort((a, b) => b.lift - a.lift);
+    const gain = found.reduce((s, f) => s + Math.log2(f.lift), 0);
+    return { ...card, title, style: found[0]?.id || "plain", styles: found, rank: gain - (100 - card.score) / 100 };
+  }).sort((a, b) => b.rank - a.rank);
+  const firsts = scored.filter((x, i) => scored.findIndex(y => y.style === x.style) === i);
+  return [...firsts, ...scored.filter(x => !firsts.includes(x))];
+}
+
+function createWriter({ ai, suggest, videoTitles = () => [] }) {
+  /** {titles:[{title, score, checks, style}], styles, source} — best first. */
   async function titles({ topic, keyword, notes = "" }) {
     const t = String(topic || "").trim();
     if (!t) throw Object.assign(new Error("topic required"), { code: "bad_request" });
+    const styles = learnStyles(videoTitles());
+    const byLift = [...styles].sort((a, b) => b.lift - a.lift);
     let list, source = "patterns";
     try {
-      const text = await ai.chat("You write YouTube titles that get clicks without lying. Answer with 10 titles, one per line, nothing else.",
-        `Video topic: ${t}\nFocus keyword: ${keyword || t}\n${notes ? "Notes: " + notes + "\n" : ""}Keep each under 60 characters and put the keyword early. Prefer a concrete payoff taken from the notes (money made, how it was done, first-person \"How I…\") over generic words like guide or tips. Use only facts from the topic and notes.`);
-      list = listLines(text).slice(0, 12);
+      const text = await ai.chat("You write YouTube titles that get clicks without lying. Answer with 12 titles, one per line, nothing else: no labels, no numbering.",
+        `Video topic: ${t}\nFocus keyword: ${keyword || t}\n${notes ? "Notes: " + notes + "\n" : ""}Write original titles in these different styles, best performing first; write two for each of the first four and skip a style the facts do not support:\n${byLift.map(s => "- " + STYLES.find(x => x.id === s.id).ask).join("\n")}\nEach title needs its own idea, not the same sentence reworded. Keep each under 60 characters and include the keyword where it reads naturally. Prefer a concrete payoff taken from the notes (money made, how it was done, first-person \"How I…\") over generic words like guide or tips. Use only facts from the topic and notes.`);
+      list = listLines(text).slice(0, 14);
       if (list.length >= 3) source = "Claude"; else list = null;
     } catch { list = null; }
     if (!list) list = templateTitles(keyword || t);
-    const scored = [...new Set(list)].map(x => scoreTitle(x, keyword || t)).sort((a, b) => b.score - a.score);
-    return { titles: scored, source };
+    return { titles: rankTitles([...new Set(list)], keyword || t, styles), styles: byLift, source };
   }
 
   /** Tags from YouTube autocomplete for the keyword (free, no quota). */
@@ -99,4 +172,4 @@ function createWriter({ ai, suggest }) {
   return { titles, tags, description };
 }
 
-module.exports = { createWriter, scoreTitle, templateTitles };
+module.exports = { createWriter, scoreTitle, vidiqEstimate, templateTitles, learnStyles, rankTitles };

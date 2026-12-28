@@ -220,6 +220,9 @@ function benchStats({ topic = null } = {}) {
 
 // ---------- competitor alerts ----------
 /** Latest snapshot of each of a channel's videos, newest upload first. */
+const qVideoTitles = db.prepare("SELECT channel_id AS channelId, title, MAX(views) AS views FROM video_snapshots WHERE title IS NOT NULL AND channel_id IS NOT NULL GROUP BY video_id");
+/** Every saved video once: {channelId, title, views}. */
+const videoTitles = () => qVideoTitles.all();
 const qChannelVideos = db.prepare(`SELECT v.video_id, v.title, v.published_at, v.views, v.likes, v.comments FROM video_snapshots v
   WHERE v.channel_id = ? AND v.ts = (SELECT MAX(ts) FROM video_snapshots WHERE video_id = v.video_id)
   ORDER BY v.published_at DESC LIMIT ?`);
@@ -290,6 +293,6 @@ module.exports = {
   track, untrack, tracked, stats,
   recordShortform, setCreator, getCreator, shortformPosts, shortformIds, sfQueries, addSfQuery, removeSfQuery,
   importBenchmarks, benchStats,
-  channelVideos, knownVideo, channelTitle, upsertAlert, alerts, markAlertsSeen, keywordScores,
+  channelVideos, videoTitles, knownVideo, channelTitle, upsertAlert, alerts, markAlertsSeen, keywordScores,
   saveVidiq, vidiqKnowledge, saveRef, refs,
 };

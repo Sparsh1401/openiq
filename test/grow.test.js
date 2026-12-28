@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { alertFor, parseFeed } = require("../compete");
 const { bestUploadTimes, viewsByWeekday, ctrFromReachCsv, toObjects } = require("../analytics");
-const { scoreTitle, templateTitles } = require("../writer");
+const { scoreTitle, templateTitles, vidiqEstimate, learnStyles, rankTitles, createWriter } = require("../writer");
 const { listLines } = require("../ai");
 const { analyzeComments, classify } = require("../comments");
 const { scoreThumb } = require("../thumbscore");
@@ -128,4 +128,32 @@ test("rankIdeas drops near-duplicates and caps each kind", () => {
   assert.equal(r.filter(x => x.kind === "short").length, 1);
   assert.equal(r.filter(x => x.kind === "search").length, 4);
   assert.ok(overlap("a bank heist", "bank heist now") >= 0.6);
+});
+
+test("vidiqEstimate rewards the patterns vidIQ likes and leaves the checklist score alone", () => {
+  const good = vidiqEstimate("Don't Get Caught: The Ultimate Walker Farm Stealth Guide (GTA 6)");
+  const weak = vidiqEstimate("Robbing Fleeca Bank for $68,850 #gta6");
+  assert.ok(good.score > weak.score);
+  assert.ok(weak.matched.some(m => m.label === "dollar amount"));
+  assert.equal(vidiqEstimate("x".repeat(500)).score <= 100, true);
+  assert.equal(scoreTitle("GTA 6 Secret Lab", "gta 6").vidiqEstimate.score, vidiqEstimate("GTA 6 Secret Lab").score);
+});
+
+const styleRows = (word, views, n) => Array.from({ length: n }, (_, i) => ({ channelId: "c" + (i % 2), title: `${word} place ${i}`, views }));
+test("learnStyles measures a style against its own channel and ignores thin samples", () => {
+  const s = learnStyles([...styleRows("Plain", 100, 60), ...styleRows("Secret", 400, 30), ...styleRows("Free", 9000, 4)]);
+  assert.ok(s.find(x => x.id === "secret").lift > 1.3);
+  assert.ok(s.find(x => x.id === "secret").lift < 4, "pulled towards 1");
+  assert.equal(s.find(x => x.id === "free").lift, 1);
+  assert.ok(learnStyles([]).every(x => x.lift === 1));
+});
+test("rankTitles puts a proven style first and shows different styles before repeats", () => {
+  const r = rankTitles(["GTA 6 Boathouse Run at Night Again", "The Secret Room in GTA 6 Boathouse", "A Hidden Safe in the GTA 6 Boathouse", "Why Is the GTA 6 Boathouse Empty?"], "gta 6", [{ id: "secret", lift: 2 }]);
+  assert.equal(r[0].style, "secret");
+  assert.equal(new Set(r.slice(0, 3).map(x => x.style)).size, 3);
+});
+test("titles still work without AI and without saved videos", async () => {
+  const w = createWriter({ ai: { chat: async () => { throw new Error("off"); } }, suggest: async () => [] });
+  const d = await w.titles({ topic: "GTA 6 heist" });
+  assert.equal(d.source, "patterns"); assert.ok(d.titles.length > 5 && d.titles[0].style);
 });
