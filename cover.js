@@ -18,7 +18,9 @@ const DIR = path.join(__dirname, "data", "covers");
 const RENDER = path.join(__dirname, "cover_render.py");
 // zscale lives in the pipeline's ffmpeg build, not Homebrew's; it is only needed for HDR (PQ) clips.
 const FF_HDR = path.join(os.homedir(), "youtube/.tools/ff");
-const PYTHON = path.join(os.homedir(), "youtube/.tools/venv/bin/python");
+// Python with Pillow: OpenIQ's own data/venv (see the setup-openiq skill), else the video pipeline's.
+const VENV_PYTHON = process.platform === "win32" ? "Scripts/python.exe" : "bin/python";
+const PYTHON = [path.join(__dirname, "data/venv", VENV_PYTHON), path.join(os.homedir(), "youtube/.tools/venv", VENV_PYTHON)].find(p => fs.existsSync(p));
 const TONEMAP = "zscale=t=linear:npl=203,format=gbrpf32le,zscale=p=bt709,tonemap=mobius:param=0.5:desat=0," +
   "zscale=t=bt709:m=bt709:r=tv,format=yuv420p,eq=contrast=1.08:saturation=1.16:gamma=1.06";
 const MAX_FRAMES = 24;
@@ -95,6 +97,7 @@ async function render({ picks, orientation = "portrait", headline, subline, badg
     headline: cleanText(headline, "headline"), subline: cleanText(subline, "subline"),
     badge: cleanText(badge, "badge"), corner: cleanText(corner, "corner text"),
   };
+  if (!PYTHON) throw fail("Covers need Python with Pillow in data/venv — see .claude/skills/setup-openiq/SKILL.md");
   const res = JSON.parse(await run(PYTHON, [RENDER], JSON.stringify(job)));
   return { path: res.out, url: url(res.out), width: res.width, height: res.height };
 }

@@ -11,7 +11,8 @@ const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
 
-const CLAUDE_BIN = [path.join(os.homedir(), ".local/bin/claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"].find(p => fs.existsSync(p)) || null;
+const WINDOWS = process.platform === "win32";
+const CLAUDE_BIN = [path.join(os.homedir(), WINDOWS ? ".local/bin/claude.exe" : ".local/bin/claude"), "/opt/homebrew/bin/claude", "/usr/local/bin/claude"].find(p => fs.existsSync(p)) || null;
 const TIMEOUT_MS = 90000;
 const unavailable = (msg) => Object.assign(new Error(msg), { code: "ai_unavailable" });
 
@@ -20,7 +21,7 @@ function claudeRun(model, system, user) {
   const args = ["-p", "--model", model, "--system-prompt", system, "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--setting-sources", ""];
   return new Promise((resolve, reject) => {
     const child = execFile(CLAUDE_BIN, args, { cwd: os.tmpdir(), timeout: TIMEOUT_MS, maxBuffer: 1024 * 1024,
-      env: { HOME: homedir, USER: username, LOGNAME: username, PATH: "/usr/bin:/bin" } },
+      env: WINDOWS ? process.env : { HOME: homedir, USER: username, LOGNAME: username, PATH: "/usr/bin:/bin" } },
       (err, stdout, stderr) => {
         const out = String(stdout || "").trim();
         if (err || !out || /not logged in/i.test(out)) return reject(unavailable("Claude: " + (out || String(stderr || err && err.message)).split("\n")[0].slice(0, 200)));

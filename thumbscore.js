@@ -31,6 +31,7 @@ function scoreThumb(m) {
 }
 
 async function ensureBinary() {
+  if (process.platform !== "darwin") throw Object.assign(new Error("Thumbnail score needs a Mac (it uses Apple Vision)"), { code: "bad_request" });
   const stale = !fs.existsSync(BIN) || fs.statSync(BIN).mtimeMs < fs.statSync(SRC).mtimeMs;
   if (stale) { fs.mkdirSync(path.dirname(BIN), { recursive: true }); await run("swiftc", ["-O", SRC, "-o", BIN], 180000); }
 }

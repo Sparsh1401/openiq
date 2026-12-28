@@ -1,12 +1,16 @@
 # OpenIQ — free local vidIQ alternative
 
 Built from a reverse-engineering study of the vidIQ extension (see `../../VIDIQ-ANALYSIS.md`).
-Zero npm dependencies. Runs on your Mac only (binds `127.0.0.1`).
+Zero npm dependencies. Runs on your own computer only, Mac or Windows (binds `127.0.0.1`).
+
+## Set up with an AI agent
+
+Clone this repo, open it in Claude Code, Codex or another coding agent, and say "set up OpenIQ". The steps for Mac and Windows are in `.claude/skills/setup-openiq/SKILL.md`.
 
 ## Run
 
 ```bash
-node server.js          # needs Node 20+
+node server.js          # needs Node 22.13+ (built-in SQLite)
 open http://127.0.0.1:8787
 ```
 

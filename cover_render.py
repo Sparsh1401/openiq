@@ -10,7 +10,7 @@ import sys
 
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
-FONT = "/System/Library/Fonts/Supplemental/Impact.ttf"
+FONT = "C:/Windows/Fonts/impact.ttf" if sys.platform == "win32" else "/System/Library/Fonts/Supplemental/Impact.ttf"
 SIZES = {"portrait": (1080, 1920), "landscape": (1280, 720)}
 YELLOW, WHITE, RED = (255, 214, 0), (255, 255, 255), (225, 30, 40)
 PURPLE, PURPLE_LINE, BAND = (170, 60, 255), (200, 120, 255), (10, 8, 16)
